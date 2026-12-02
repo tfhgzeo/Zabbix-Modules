@@ -1,0 +1,65 @@
+services:
+  clickhouse-apm:
+    image: clickhouse/clickhouse-server:26.8.17.4
+    container_name: clickhouse-apm
+    restart: unless-stopped
+    environment:
+      CLICKHOUSE_DB: otel
+      CLICKHOUSE_USER: zabbix
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?Defina CLICKHOUSE_PASSWORD em .env.apm e use --env-file .env.apm}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    volumes:
+      - clickhouse_apm_data:/var/lib/clickhouse
+    networks:
+      - zabbix_backend
+
+  zabbix-apm-proxy:
+    image: zabbix/zabbix-proxy-sqlite3:alpine-8.0-latest
+    container_name: zabbix-apm-proxy
+    init: true
+    restart: unless-stopped
+    depends_on:
+      - clickhouse-apm
+    environment:
+      ZBX_HOSTNAME: zabbix-apm-proxy
+      ZBX_SERVER_HOST: zabbix-docker-zabbix-server-1
+      ZBX_PROXYMODE: "0"
+      ZBX_STARTAPMCOLLECTOR: "1"
+      ZBX_APMLISTENIP: 0.0.0.0
+      ZBX_APMLISTENPORT: "4317"
+      ZBX_TELEMETRYPROVIDER_0: '{"provider":"clickhouse","url":"http://clickhouse-apm:8123","db":"otel"}'
+      ZBX_TELEMETRYPROVIDER_0_USERNAME: zabbix
+      ZBX_TELEMETRYPROVIDER_0_PASSWORD: ${CLICKHOUSE_PASSWORD:?Defina CLICKHOUSE_PASSWORD em .env.apm e use --env-file .env.apm}
+      ZBX_TELEMETRYPROVIDER_0_SCHEMA: '{"create":true,"ttl":604800}'
+    volumes:
+      - zabbix_apm_proxy_data:/var/lib/zabbix/db_data
+    networks:
+      - zabbix_backend
+
+  otel-syslog-collector:
+    image: otel/opentelemetry-collector-contrib:0.165.0
+    container_name: otel-syslog-collector
+    command: ["--config=/etc/otelcol-contrib/config.yaml"]
+    restart: unless-stopped
+    depends_on:
+      - zabbix-apm-proxy
+    environment:
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?Defina CLICKHOUSE_PASSWORD em .env.apm e use --env-file .env.apm}
+    ports:
+      - "172.16.0.111:5514:5514/udp"
+    volumes:
+      - ./otelcol-fortigate.yaml:/etc/otelcol-contrib/config.yaml:ro
+    networks:
+      - syslog_ingress
+      - zabbix_backend
+
+networks:
+  syslog_ingress:
+    driver: bridge
+  zabbix_backend:
+    external: true
+    name: zabbix-docker_backend
+
+volumes:
+  clickhouse_apm_data:
+  zabbix_apm_proxy_data:

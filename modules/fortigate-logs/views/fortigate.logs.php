@@ -6,32 +6,63 @@
 $this->addJsFile('class.calendar.js');
 $this->addJsFile('gtlc.js');
 $is_system = ($data['log_type'] ?? 'traffic') === 'system';
+$is_traffic = !$is_system;
 $action_name = $data['action_name'] ?? ($is_system ? 'fortigate.system' : 'fortigate.traffic');
 
 $severity_options = [
-	['label' => _('Unspecified'), 'value' => 'unspecified'],
-	['label' => _('Trace'), 'value' => 'trace'],
-	['label' => _('Debug'), 'value' => 'debug'],
-	['label' => _('Info'), 'value' => 'info'],
-	['label' => _('Warning'), 'value' => 'warning'],
+	['label' => _('Emergency'), 'value' => 'emergency'],
+	['label' => _('Alert'), 'value' => 'alert'],
+	['label' => _('Critical'), 'value' => 'critical'],
 	['label' => _('Error'), 'value' => 'error'],
-	['label' => _('Fatal'), 'value' => 'fatal']
+	['label' => _('Warning'), 'value' => 'warning'],
+	['label' => _('Notification'), 'value' => 'notification'],
+	['label' => _('Information'), 'value' => 'information'],
+	['label' => _('Debug'), 'value' => 'debug'],
 ];
+$severity_options = array_map(static function(array $option): array {
+	$option['label'] = preg_replace('/\s*\(\d+\)$/', '', $option['label']);
+	return $option;
+}, $severity_options);
 
 $filter_left = (new CFormGrid())
 	->addClass(CFormGrid::ZBX_STYLE_FORM_GRID_LABEL_WIDTH_TRUE)
 	->addItem([
-		new CLabel(_('Host'), 'host'),
-		new CFormField((new CTextBox('host', $data['host'], false, 64))
-			->setAttribute('placeholder', _('Zabbix host or FortiGate device name')))
+		new CLabel(_('Host groups'), 'groupids__ms'),
+		new CFormField((new CMultiSelect([
+			'name' => 'groupids[]',
+			'object_name' => 'hostGroup',
+			'data' => $data['groups_ms'],
+			'popup' => [
+				'parameters' => [
+					'srctbl' => 'host_groups',
+					'srcfld1' => 'groupid',
+					'dstfrm' => 'zbx_filter',
+					'dstfld1' => 'groupids_',
+					'with_hosts' => true,
+					'enrich_parent_groups' => true
+				]
+			]
+		]))->setWidth(ZBX_TEXTAREA_FILTER_SMALL_WIDTH))
 	])
 	->addItem([
-		new CLabel(_('Serial number'), 'serial'),
-		new CFormField((new CTextBox('serial', $data['serial'], false, 64))
-			->setAttribute('placeholder', _('FortiGate serial (devid)')))
+		new CLabel(_('Host'), 'hostids__ms'),
+		new CFormField((new CMultiSelect([
+			'name' => 'hostids[]',
+			'object_name' => 'hosts',
+			'data' => $data['hosts_ms'],
+			'popup' => [
+				'parameters' => [
+					'srctbl' => 'hosts',
+					'srcfld1' => 'hostid',
+					'dstfrm' => 'zbx_filter',
+					'dstfld1' => 'hostids_',
+					'real_hosts' => 1
+				]
+			]
+		]))->setWidth(ZBX_TEXTAREA_FILTER_SMALL_WIDTH))
 	])
 	;
-if (!$is_system) {
+if ($is_traffic) {
 	$filter_left
 		->addItem([new CLabel(_('Service'), 'service'), new CFormField(new CTextBox('service', $data['service'], false, 64))])
 		->addItem([new CLabel(_('Destination'), 'destination'), new CFormField((new CTextBox('destination', $data['destination'], false, 64))
@@ -40,7 +71,7 @@ if (!$is_system) {
 
 $filter_right = (new CFormGrid())
 	->addClass(CFormGrid::ZBX_STYLE_FORM_GRID_LABEL_WIDTH_TRUE);
-if ($is_system) {
+if (!$is_traffic) {
 	$filter_right->addItem([
 		new CLabel(_('Event'), 'event'),
 		new CFormField(new CTextBox('event', $data['event'], false, 128))
@@ -64,7 +95,7 @@ $filter_right->addItem([
 			->setAttribute('data-field-name', 'severity'))
 	])
 	;
-if (!$is_system) {
+if ($is_traffic) {
 	$filter_right->addItem([
 		new CLabel(_('Action'), 'log_action'),
 		new CFormField(new CTextBox('log_action', $data['action'], false, 64))
@@ -96,7 +127,8 @@ $table_headers = $is_system ? [
 $column_keys = $is_system
 	? ['time', 'host', 'serial', 'severity', 'event', 'message', 'details']
 	: ['time', 'host', 'serial', 'severity', 'type', 'action', 'source', 'destination', 'service', 'details'];
-$table = (new CTableInfo($is_system ? _('No FortiGate system logs found for this period.') : _('No FortiGate traffic logs found for this period.')))
+$empty_message = $is_system ? _('No FortiGate system logs found for this period.') : _('No FortiGate traffic logs found for this period.');
+$table = (new CTableInfo($empty_message))
 	->setId('fgt-logs-table')
 	->setHeader($table_headers);
 
@@ -106,8 +138,8 @@ $pager_url = (new CUrl('zabbix.php'))
 	->setArgument('to', $data['timeline']['to'])
 	->setArgument('profileIdx', $data['timeline']['profileIdx'])
 	->setArgument('profileIdx2', $data['timeline']['profileIdx2'])
-	->setArgument('host', $data['host'])
-	->setArgument('serial', $data['serial'])
+	->setArgument('hostids', $data['hostids'])
+	->setArgument('groupids', $data['groupids'])
 	->setArgument('service', $data['service'])
 	->setArgument('destination', $data['destination'])
 	->setArgument('source', $data['source'])
@@ -242,6 +274,7 @@ foreach ($page_logs as $log_index => $log) {
 	$action = $fields['action'] ?? '';
 	$service = $fields['service'] ?? $fields['app'] ?? '';
 	$event_details = $fields['logdesc'] ?? '';
+	$event_value = $fields['logdesc'] ?? $type;
 	$message = $fields['msg'] ?? '';
 	if ($message !== '' && $message !== $event_details) {
 		$event_details .= ($event_details !== '' ? ' · ' : '').$message;
@@ -252,29 +285,7 @@ foreach ($page_logs as $log_index => $log) {
 			$event_details .= ($event_details !== '' ? ' · ' : '').$context_field.'='.$fields[$context_field];
 		}
 	}
-	$severity_level = strtolower(trim($severity));
-	$severity_number = (int) $log['severity_number'];
-	if ($severity_number >= 21 || in_array($severity_level, ['fatal', 'emergency', 'alert'], true)) {
-		$severity_class = 'fatal';
-	}
-	elseif ($severity_number >= 17 || in_array($severity_level, ['error', 'critical'], true)) {
-		$severity_class = 'error';
-	}
-	elseif ($severity_number >= 13 || in_array($severity_level, ['warn', 'warning'], true)) {
-		$severity_class = 'warning';
-	}
-	elseif ($severity_number >= 9 || in_array($severity_level, ['info', 'informational', 'notice', 'notification'], true)) {
-		$severity_class = 'info';
-	}
-	elseif ($severity_number >= 5 || $severity_level === 'debug') {
-		$severity_class = 'debug';
-	}
-	elseif ($severity_number >= 1 || $severity_level === 'trace') {
-		$severity_class = 'trace';
-	}
-	else {
-		$severity_class = 'unspecified';
-	}
+	$severity_class = $log['severity_category'] ?? 'unspecified';
 	$severity_badge = $severity !== ''
 		? (new CTag('span', true, $severity))->addClass('fgt-apm-severity')->addClass('fgt-apm-severity-'.$severity_class)
 		: '';
@@ -296,7 +307,7 @@ foreach ($page_logs as $log_index => $log) {
 		$fortigate_host,
 		$fortigate_serial,
 		$severity_badge,
-		$fields['logdesc'] ?? $type,
+		$event_value,
 		$message !== '' ? $message : '—',
 		$event_details !== '' ? $event_details : '—'
 	] : [
@@ -319,7 +330,8 @@ foreach ($page_logs as $log_index => $log) {
 	$table->addRow($table_row);
 }
 
-$page = (new CHtmlPage())->setTitle($is_system ? _('FortiGate system logs') : _('FortiGate traffic logs'));
+$page_title = $is_system ? _('FortiGate system logs') : _('FortiGate traffic logs');
+$page = (new CHtmlPage())->setTitle($page_title);
 $page->addItem((new CDiv($filter))->setId('fortigate_logs'));
 $page->addItem((new CDiv([
 	(new CButtonIcon(ZBX_ICON_COG_FILLED))
@@ -383,11 +395,15 @@ $page->addItem(new CTag('style', true, '
 	#fgt-logs-table th.fgt-column-dragging { opacity: .45; }
 	.fgt-column-resizer { position: absolute; top: 0; right: -2px; z-index: 2; width: 5px; height: 100%; cursor: col-resize; touch-action: none; }
 	.fgt-apm-severity { display: inline-block; padding: 2px 9px; border-radius: 12px; font-size: .9em; font-weight: 600; line-height: 1.4; white-space: nowrap; }
-	.fgt-apm-severity-unspecified, .fgt-apm-severity-trace, .fgt-apm-severity-debug { background: #667085; color: #fff; }
-	.fgt-apm-severity-info { background: #2f80c9; color: #fff; }
+	.fgt-apm-severity-debug { background: #667085; color: #fff; }
+	.fgt-apm-severity-information { background: #2f80c9; color: #fff; }
+	.fgt-apm-severity-notification { background: #168a9a; color: #fff; }
 	.fgt-apm-severity-warning { background: #f2c744; color: #242424; }
 	.fgt-apm-severity-error { background: #e55353; color: #fff; }
-	.fgt-apm-severity-fatal { background: #9b1c31; color: #fff; }
+	.fgt-apm-severity-critical { background: #c93636; color: #fff; }
+	.fgt-apm-severity-alert { background: #a8293a; color: #fff; }
+	.fgt-apm-severity-emergency { background: #741b2a; color: #fff; }
+	.fgt-apm-severity-unspecified { background: #667085; color: #fff; }
 	.fgt-log-pair { display: grid; grid-template-columns: minmax(145px, 44%) minmax(0, 1fr); gap: 12px; padding: 5px 8px; }
 	.fgt-log-key { color: var(--font-alt-color, #999); }
 	.fgt-log-value { text-align: left; overflow-wrap: anywhere; white-space: pre-wrap; }

@@ -10,7 +10,9 @@ use API,
 
 class FortiGateLogs extends CController {
 	private const FETCH_LIMIT = 5000;
-	private const SEVERITY_CATEGORIES = ['unspecified', 'trace', 'debug', 'info', 'warning', 'error', 'fatal'];
+	private const SEVERITY_CATEGORIES = [
+		'emergency', 'alert', 'critical', 'error', 'warning', 'notification', 'information', 'debug'
+	];
 
 	protected function getSelectedLogType(): string {
 		return 'traffic';
@@ -32,8 +34,8 @@ class FortiGateLogs extends CController {
 		$fields = [
 			'from' => 'string',
 			'to' => 'string',
-			'host' => 'string',
-			'serial' => 'string',
+			'hostids' => 'array',
+			'groupids' => 'array',
 			'service' => 'string',
 			'destination' => 'string',
 			'source' => 'string',
@@ -48,6 +50,14 @@ class FortiGateLogs extends CController {
 		if ($ret && $this->hasInput('severity')) {
 			$ret = is_array($this->getInput('severity'))
 				&& !array_diff($this->getInput('severity'), self::SEVERITY_CATEGORIES);
+		}
+		foreach (['hostids', 'groupids'] as $field) {
+			if ($ret && $this->hasInput($field)) {
+				$ids = $this->getInput($field);
+				$ret = is_array($ids) && count($ids) === count(array_filter($ids,
+					static fn($id): bool => ctype_digit((string) $id) && (int) $id > 0
+				));
+			}
 		}
 		if ($ret) {
 			$ret = $this->validateTimeSelectorPeriod();
@@ -65,8 +75,10 @@ class FortiGateLogs extends CController {
 					'profileIdx2' => 0
 				],
 				'active_tab' => 1,
-				'host' => '',
-				'serial' => '',
+				'hostids' => [],
+				'groupids' => [],
+				'hosts_ms' => [],
+				'groups_ms' => [],
 				'service' => '',
 				'destination' => '',
 				'source' => '',
@@ -91,8 +103,8 @@ class FortiGateLogs extends CController {
 		$log_type = $this->getSelectedLogType();
 		$is_traffic = $log_type === 'traffic';
 		$action_name = $this->getRouteActionName();
-		$host = trim($this->getInput('host', ''));
-		$serial = trim($this->getInput('serial', ''));
+		$hostids = $this->normalizeIds($this->getInput('hostids', []));
+		$groupids = $this->normalizeIds($this->getInput('groupids', []));
 		$service = trim($this->getInput('service', ''));
 		$destination = trim($this->getInput('destination', ''));
 		$source = trim($this->getInput('source', ''));
@@ -164,9 +176,26 @@ class FortiGateLogs extends CController {
 				$serials[strtoupper($device_serial)] = true;
 			}
 		}
-		$fortigate_hosts = $this->getFortiGateHosts(array_keys($serials));
+		$fortigate_hosts = $this->getFortiGateHosts(array_keys($serials), $hostids, $groupids);
 		$host_lookup_error = ($fortigate_hosts === null);
 		$fortigate_hosts = $fortigate_hosts ?? [];
+		$hosts_ms = [];
+		$groups_ms = [];
+		try {
+			if ($hostids) {
+				foreach (API::Host()->get(['output' => ['hostid', 'name'], 'hostids' => $hostids]) as $selected_host) {
+					$hosts_ms[] = ['id' => $selected_host['hostid'], 'name' => $selected_host['name']];
+				}
+			}
+			if ($groupids) {
+				foreach (API::HostGroup()->get(['output' => ['groupid', 'name'], 'groupids' => $groupids]) as $selected_group) {
+					$groups_ms[] = ['id' => $selected_group['groupid'], 'name' => $selected_group['name']];
+				}
+			}
+		}
+		catch (\Throwable $e) {
+			$host_lookup_error = true;
+		}
 
 		foreach ($logs as $log) {
 			$body = (string) ($log['body'] ?? '');
@@ -178,16 +207,21 @@ class FortiGateLogs extends CController {
 			if (!isset($fields['devid']) && !isset($fields['serial']) && !isset($fields['serial_number'])) {
 				continue;
 			}
-			if ($serial !== '' && !$this->matchesAny($serial, [
-				$fields['devid'] ?? '', $fields['serial'] ?? '', $fields['serial_number'] ?? ''
-			])) {
-				continue;
-			}
 			$device_serial = strtoupper($fields['devid'] ?? $fields['serial'] ?? $fields['serial_number'] ?? '');
 			$matched_hosts = $fortigate_hosts[$device_serial] ?? [];
-			if ($host !== '' && !$this->matchesAny($host, array_merge(
-				array_column($matched_hosts, 'name'), [$fields['devname'] ?? '']
-			))) {
+			if ($hostids && !array_intersect($hostids, array_column($matched_hosts, 'hostid'))) {
+				continue;
+			}
+			if ($groupids) {
+				$matched_groupids = [];
+				foreach ($matched_hosts as $matched_host) {
+					$matched_groupids = array_merge($matched_groupids, $matched_host['groupids'] ?? []);
+				}
+				if (!array_intersect($groupids, $matched_groupids)) {
+					continue;
+				}
+			}
+			if (($hostids || $groupids) && !$matched_hosts) {
 				continue;
 			}
 			if ($is_traffic && $service !== '' && !$this->matchesAny($service, [$fields['service'] ?? '', $fields['app'] ?? ''])) {
@@ -204,7 +238,7 @@ class FortiGateLogs extends CController {
 				continue;
 			}
 			$event_column_value = (string) ($fields['logdesc'] ?? trim(
-				($fields['type'] ?? '').' / '.($fields['subtype'] ?? ''), ' /'
+					($fields['type'] ?? '').' / '.($fields['subtype'] ?? ''), ' /'
 			));
 			if (!$is_traffic && $event !== '' && !$this->matchesAny($event, [$event_column_value])) {
 				continue;
@@ -212,16 +246,16 @@ class FortiGateLogs extends CController {
 			if ($is_traffic && $action !== '' && !$this->matchesAny($action, [$fields['action'] ?? ''])) {
 				continue;
 			}
-			$severity_category = $this->getSeverityCategory(
-				(string) ($log['severity_text'] ?? $fields['level'] ?? ''),
-				(int) ($log['severity_number'] ?? 0)
-			);
+			$fortigate_level = strtolower(trim((string) ($fields['level'] ?? '')));
+			$severity_text = $fortigate_level !== '' ? $fortigate_level : (string) ($log['severity_text'] ?? '');
+			$severity_category = $this->getSeverityCategory($severity_text, (int) ($log['severity_number'] ?? 0));
 			if ($severity && !in_array($severity_category, $severity, true)) {
 				continue;
 			}
 			$rows[] = [
 				'timestamp' => (string) ($log['timestamp'] ?? ''),
-				'severity' => (string) ($log['severity_text'] ?? ''),
+				'severity' => $this->getSeverityLabel($severity_text),
+				'severity_category' => $severity_category,
 				'severity_number' => (string) ($log['severity_number'] ?? ''),
 				'traceid' => (string) ($log['traceid'] ?? ''),
 				'spanid' => (string) ($log['spanid'] ?? ''),
@@ -249,8 +283,10 @@ class FortiGateLogs extends CController {
 			'error' => $error,
 			'timeline' => $timeline,
 			'active_tab' => CProfile::get($timeselector_options['profileIdx'].'.active', 1),
-			'host' => $host,
-			'serial' => $serial,
+			'hostids' => $hostids,
+			'groupids' => $groupids,
+			'hosts_ms' => $hosts_ms,
+			'groups_ms' => $groups_ms,
 			'service' => $service,
 			'destination' => $destination,
 			'source' => $source,
@@ -272,21 +308,29 @@ class FortiGateLogs extends CController {
 		return $parser->getDateTime($is_from)->getTimestamp();
 	}
 
-	private function getFortiGateHosts(array $serials): ?array {
+	private function getFortiGateHosts(array $serials, array $hostids = [], array $groupids = []): ?array {
 		if (!$serials) {
 			return [];
 		}
 
 		try {
-			$hosts = API::Host()->get([
+			$params = [
 				'output' => ['hostid', 'name'],
 				'selectTags' => ['tag', 'value'],
+				'selectGroups' => ['groupid'],
 				'tags' => [[
 					'tag' => 'fortigate_serial',
 					'value' => '',
 					'operator' => 4
 				]]
-			]);
+			];
+			if ($hostids) {
+				$params['hostids'] = $hostids;
+			}
+			if ($groupids) {
+				$params['groupids'] = $groupids;
+			}
+			$hosts = API::Host()->get($params);
 		}
 		catch (\Throwable $e) {
 			return null;
@@ -304,7 +348,8 @@ class FortiGateLogs extends CController {
 				if ($serial !== '' && isset($wanted[$serial])) {
 					$hosts_by_serial[$serial][] = [
 						'hostid' => $host['hostid'],
-						'name' => $host['name']
+						'name' => $host['name'],
+						'groupids' => array_column($host['groups'] ?? [], 'groupid')
 					];
 				}
 			}
@@ -332,29 +377,60 @@ class FortiGateLogs extends CController {
 		return false;
 	}
 
+	private function normalizeIds(array $ids): array {
+		return array_values(array_unique(array_map('strval', array_filter($ids,
+			static fn($id): bool => ctype_digit((string) $id) && (int) $id > 0
+		))));
+	}
+
 	private function getSeverityCategory(string $severity_text, int $severity_number): string {
 		$severity_text = strtolower(trim($severity_text));
-
-		if ($severity_number >= 21 || in_array($severity_text, ['fatal', 'emergency', 'alert'], true)) {
-			return 'fatal';
+		$fortigate_levels = [
+			'emergency' => 'emergency', 'fatal' => 'emergency',
+			'alert' => 'alert',
+			'critical' => 'critical',
+			'error' => 'error',
+			'warn' => 'warning', 'warning' => 'warning',
+			'notice' => 'notification', 'notification' => 'notification',
+			'info' => 'information', 'informational' => 'information', 'information' => 'information',
+			'debug' => 'debug', 'trace' => 'debug'
+		];
+		if (isset($fortigate_levels[$severity_text])) {
+			return $fortigate_levels[$severity_text];
 		}
-		if ($severity_number >= 17 || in_array($severity_text, ['error', 'critical'], true)) {
+
+		if ($severity_number >= 21) {
+			return 'emergency';
+		}
+		if ($severity_number >= 17) {
 			return 'error';
 		}
-		if ($severity_number >= 13 || in_array($severity_text, ['warn', 'warning'], true)) {
+		if ($severity_number >= 13) {
 			return 'warning';
 		}
-		if ($severity_number >= 9 || in_array($severity_text, ['info', 'informational', 'notice', 'notification'], true)) {
-			return 'info';
+		if ($severity_number >= 9) {
+			return 'information';
 		}
-		if ($severity_number >= 5 || $severity_text === 'debug') {
+		if ($severity_number >= 1) {
 			return 'debug';
-		}
-		if ($severity_number >= 1 || $severity_text === 'trace') {
-			return 'trace';
 		}
 
 		return 'unspecified';
+	}
+
+	private function getSeverityLabel(string $severity_text): string {
+		$labels = [
+			'emergency' => _('Emergency'), 'fatal' => _('Emergency'),
+			'alert' => _('Alert'),
+			'critical' => _('Critical'),
+			'error' => _('Error'),
+			'warn' => _('Warning'), 'warning' => _('Warning'),
+			'notice' => _('Notification'), 'notification' => _('Notification'),
+			'info' => _('Information'), 'informational' => _('Information'), 'information' => _('Information'),
+			'debug' => _('Debug'), 'trace' => _('Debug')
+		];
+
+		return $labels[strtolower(trim($severity_text))] ?? $severity_text;
 	}
 
 	private function parseKeyValueLog(string $body): array {
