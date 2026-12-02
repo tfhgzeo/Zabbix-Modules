@@ -165,6 +165,14 @@ foreach ($page_logs as $log_index => $log) {
 		$seconds = $parsed_timestamp === false ? 0 : $parsed_timestamp;
 	}
 	$time = $seconds > 0 ? zbx_date2str('Y-m-d H:i:s', $seconds) : '';
+	$trace_anchor = $seconds;
+	$apm_timestamp = (string) ($log['timestamp'] ?? '');
+	if (ctype_digit($apm_timestamp)) {
+		$trace_anchor = (int) (strlen($apm_timestamp) > 10 ? substr($apm_timestamp, 0, 10) : $apm_timestamp);
+	}
+	elseif ($apm_timestamp !== '' && ($apm_seconds = strtotime($apm_timestamp)) !== false) {
+		$trace_anchor = $apm_seconds;
+	}
 	$type = trim(($fields['type'] ?? '').' / '.($fields['subtype'] ?? ''), ' /');
 	$severity = $log['severity'] !== '' ? $log['severity'] : ($fields['level'] ?? '');
 	$event_message = $fields['msg'] ?? '';
@@ -263,7 +271,18 @@ foreach ($page_logs as $log_index => $log) {
 	}
 	unset($group_fields);
 	$detail_records[$log_index] = [
-		'groups' => $groups
+		'groups' => $groups,
+		'trace_url' => (!$is_system && $trace_anchor > 0
+			&& preg_match('/^\\d+$/D', (string) ($fields['sessionid'] ?? ''))
+			&& !empty($fields['devid']))
+			? (new CUrl('zabbix.php'))
+				->setArgument('action', 'fortigate.trace')
+				->setArgument('serial', $fields['devid'])
+				->setArgument('vdom', $fields['vd'] ?? '')
+				->setArgument('sessionid', $fields['sessionid'])
+				->setArgument('timestamp', $trace_anchor)
+				->getUrl()
+			: ''
 	];
 	$source = trim(($fields['srcip'] ?? '').(isset($fields['srcport']) ? ':'.$fields['srcport'] : ''), ':');
 	if ($source === '') {
@@ -407,6 +426,7 @@ $page->addItem(new CTag('style', true, '
 	.fgt-log-pair { display: grid; grid-template-columns: minmax(145px, 44%) minmax(0, 1fr); gap: 12px; padding: 5px 8px; }
 	.fgt-log-key { color: var(--font-alt-color, #999); }
 	.fgt-log-value { text-align: left; overflow-wrap: anywhere; white-space: pre-wrap; }
+	.fgt-trace-link { margin: 12px 8px; }
 	@media (max-width: 700px) { .fgt-log-panel { width: 100%; } }
 '));
 
@@ -493,6 +513,13 @@ $log_details_js = '(function() {
 				section.append(toggle, content);
 				groups.append(section);
 			});
+			if (record.trace_url) {
+				const traceLink = document.createElement("a");
+				traceLink.className = "button fgt-trace-link";
+				traceLink.href = record.trace_url;
+				traceLink.textContent = '.zbx_jsvalue(_('Trace this session')).';
+				groups.append(traceLink);
+			}
 			overlay.hidden = false;
 			closeButton.focus();
 	};

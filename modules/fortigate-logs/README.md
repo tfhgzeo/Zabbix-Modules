@@ -62,6 +62,12 @@ Mostra registros `type=event` e `subtype=system`, incluindo interface, descriç�
 
 As duas telas usam o seletor nativo de período do Zabbix. A tabela exibe a severidade como badge e abre os detalhes ao clicar em qualquer parte da linha.
 
+### Trace de sessão
+
+Nos detalhes de um log de tráfego que contenha `devid` e `sessionid`, use **Trace this session** para abrir a visualização da sessão inspirada na tela de traces do APM. A tela apresenta o waterfall da sessão, com eventos e endpoints ao lado das barras de duração. Eventos sem duração aparecem como marcadores. Clique em uma linha ou barra para abrir os atributos daquele log. A consulta correlaciona registros pelo serial do equipamento, VDOM e ID da sessão, em uma janela de 24 horas antes e depois do horário do log selecionado.
+
+O trace correlaciona os logs armazenados no APM; não representa captura de pacotes nem caminho completo de cada pacote. A consulta é limitada a 5.000 registros retornados pelo APM.
+
 ### Personalização das colunas
 
 Use o botão de engrenagem acima da tabela para exibir ou ocultar colunas e restaurar a disposição inicial. Arraste o cabeçalho de uma coluna para reordená-la e arraste sua borda direita para ajustar a largura. A configuração é salva no armazenamento local do navegador e separada entre **Traffic Logs** e **Event System Logs**; ela não é sincronizada entre navegadores ou dispositivos.
@@ -100,8 +106,10 @@ fortigate-logs/
 ├── actions/
 │   ├── FortiGateLogs.php
 │   ├── FortiGateSystemLogs.php
+│   ├── FortiGateTrace.php
 │   └── FortiGateTrafficLogs.php
 ├── views/
+│   ├── fortigate.trace.php
 │   └── fortigate.logs.php
 ├── manifest.json
 └── Module.php

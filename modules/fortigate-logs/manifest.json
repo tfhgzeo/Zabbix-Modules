@@ -19,6 +19,10 @@
     "fortigate.system": {
       "class": "FortiGateSystemLogs",
       "view": "fortigate.logs"
+    },
+    "fortigate.trace": {
+      "class": "FortiGateTrace",
+      "view": "fortigate.trace"
     }
   }
 }
