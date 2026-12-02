@@ -85,8 +85,8 @@ $page->addItem(new CTag('style', true, <<<'CSS'
 	@media (max-width: 1100px) { .fgt-trace-chart { max-height: 70vh; } }
 	.fgt-log-overlay[hidden] { display: none; }
 	.fgt-log-overlay:not([hidden]) { position: fixed; inset: 0; z-index: 1200; display: flex; justify-content: flex-end; background: rgba(0,0,0,.38); }
-	.fgt-log-panel { position: relative; box-sizing: border-box; width: min(580px, 92vw); height: 100%; overflow-y: auto; padding: 16px; background: var(--body-bg-color, #fff); }
-	.fgt-log-panel-header { display: flex; align-items: center; justify-content: space-between; position: sticky; top: -16px; z-index: 1; padding: 12px 0; background: var(--body-bg-color, #fff); }
+	.fgt-log-panel { position: relative; box-sizing: border-box; width: min(580px, 92vw); height: 100%; overflow-y: auto; padding: 16px; }
+	.fgt-log-panel-header { display: flex; align-items: center; justify-content: space-between; position: sticky; top: -16px; z-index: 1; padding: 12px 0; background: inherit; }
 	#fgt-trace-close { box-sizing: border-box; width: 32px; min-width: 32px; height: 32px; padding: 0; }
 	#fgt-trace-close::before { display: inline-block; width: 12px; height: 12px; font-size: 12px !important; line-height: 12px; }
 	.fgt-log-section { border-bottom: 1px solid rgba(128,128,128,.25); }
