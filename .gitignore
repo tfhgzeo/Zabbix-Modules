@@ -1,0 +1,6 @@
+# Local deployment and AI guidance files; keep them on this machine only.
+/AGENTS.md
+/compose.apm.yaml
+/otelcol-fortigate.yaml
+/.env.apm
+/.env.apm.example
