@@ -7,6 +7,13 @@
   "author": "gmoreira",
   "url": "https://github.com/tfhgzeo/Zabbix-Modules",
   "description": "Pesquisa e visualiza os logs do FortiGate recebidos pelo APM.",
+  "assets": {
+    "js": [
+      "d3-7.9.0.min.js",
+      "d3-sankey-0.12.3.min.js",
+      "class.fortigate.relations.js"
+    ]
+  },
   "actions": {
     "fortigate.logs": {
       "class": "FortiGateLogs",
@@ -15,6 +22,10 @@
     "fortigate.traffic": {
       "class": "FortiGateTrafficLogs",
       "view": "fortigate.logs"
+    },
+    "fortigate.relations": {
+      "class": "FortiGateTrafficRelationMap",
+      "view": "fortigate.relations"
     },
     "fortigate.webfilter": {
       "class": "FortiGateWebFilterLogs",

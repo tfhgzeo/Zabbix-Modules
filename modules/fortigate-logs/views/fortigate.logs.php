@@ -153,6 +153,20 @@ $pager_url = (new CUrl('zabbix.php'))
 	->setArgument('log_action', $data['action'])
 	->setArgument('severity', $data['severity'])
 	->setArgument('search', $data['search']);
+$relation_map_url = (new CUrl('zabbix.php'))
+	->setArgument('action', 'fortigate.relations')
+	->setArgument('from', $data['timeline']['from'])
+	->setArgument('to', $data['timeline']['to'])
+	->setArgument('profileIdx', $data['timeline']['profileIdx'])
+	->setArgument('profileIdx2', $data['timeline']['profileIdx2'])
+	->setArgument('hostids', $data['hostids'])
+	->setArgument('groupids', $data['groupids'])
+	->setArgument('service', $data['service'])
+	->setArgument('destination', $data['destination'])
+	->setArgument('source', $data['source'])
+	->setArgument('log_action', $data['action'])
+	->setArgument('severity', $data['severity'])
+	->setArgument('search', $data['search']);
 $page_logs = $data['logs'];
 $paging = CPagerHelper::paginate($data['page'], $page_logs, ZBX_SORT_DOWN, $pager_url);
 $page_logs = array_values($page_logs);
@@ -485,6 +499,9 @@ if (!empty($data['error'])) {
 }
 if (!empty($data['host_lookup_error'])) {
 	$page->addItem(new CWarning(_('Could not look up FortiGate hosts. Check host read permissions for this Zabbix user.')));
+}
+if ($is_traffic) {
+	$page->addItem((new CLink(_('Traffic relationship map'), $relation_map_url))->addClass('button'));
 }
 $page->addItem($table);
 $page->addItem($paging);

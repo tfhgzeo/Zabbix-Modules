@@ -83,6 +83,9 @@ class FortiGateLogs extends CController {
 				'groupids' => [],
 				'hosts_ms' => [],
 				'groups_ms' => [],
+				'available_services' => [],
+				'available_sources' => [],
+				'available_destinations' => [],
 				'service' => '',
 				'destination' => '',
 				'source' => '',
@@ -172,6 +175,9 @@ class FortiGateLogs extends CController {
 		}
 
 		$rows = [];
+		$available_services = [];
+		$available_sources = [];
+		$available_destinations = [];
 		$serials = [];
 		foreach ($logs as $log) {
 			$fields = $this->parseKeyValueLog((string) ($log['body'] ?? ''));
@@ -228,10 +234,26 @@ class FortiGateLogs extends CController {
 			if (($hostids || $groupids) && !$matched_hosts) {
 				continue;
 			}
+			if ($is_traffic) {
+				$service_name = trim((string) ($fields['service'] ?? $fields['app'] ?? $fields['appcat'] ?? $fields['catdesc'] ?? ''));
+				if ($service_name !== '') {
+					$available_services[$service_name] = $service_name;
+				}
+			}
 			if ($is_traffic && $service !== '' && !$this->matchesAny($service, [
 				$fields['service'] ?? '', $fields['app'] ?? '', $fields['appcat'] ?? '', $fields['catdesc'] ?? ''
 			])) {
 				continue;
+			}
+			if ($is_traffic) {
+				$source_ip = trim((string) ($fields['srcip'] ?? ''));
+				$destination_ip = trim((string) ($fields['dstip'] ?? ''));
+				if ($source_ip !== '') {
+					$available_sources[$source_ip] = $source_ip;
+				}
+				if ($destination_ip !== '') {
+					$available_destinations[$destination_ip] = $destination_ip;
+				}
 			}
 			if ($is_traffic && $destination !== '' && !$this->matchesAny($destination, [
 				$fields['dstip'] ?? '', $fields['dstport'] ?? '', $fields['hostname'] ?? '', $fields['url'] ?? ''
@@ -296,6 +318,15 @@ class FortiGateLogs extends CController {
 			];
 		}
 		$total = count($rows);
+		$available_services = array_values($available_services);
+		natcasesort($available_services);
+		$available_services = array_values($available_services);
+		$available_sources = array_values($available_sources);
+		natcasesort($available_sources);
+		$available_sources = array_values($available_sources);
+		$available_destinations = array_values($available_destinations);
+		natcasesort($available_destinations);
+		$available_destinations = array_values($available_destinations);
 
 		$this->setResponse(new CControllerResponseData([
 			'logs' => $rows,
@@ -308,6 +339,9 @@ class FortiGateLogs extends CController {
 			'groupids' => $groupids,
 			'hosts_ms' => $hosts_ms,
 			'groups_ms' => $groups_ms,
+			'available_services' => $available_services,
+			'available_sources' => $available_sources,
+			'available_destinations' => $available_destinations,
 			'service' => $service,
 			'destination' => $destination,
 			'source' => $source,
