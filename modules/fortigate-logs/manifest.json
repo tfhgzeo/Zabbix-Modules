@@ -2,7 +2,7 @@
   "manifest_version": 2.0,
   "id": "fortigate-logs",
   "name": "FortiGate Logs",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "namespace": "FortigateLogs",
   "author": "gmoreira",
   "url": "https://github.com/tfhgzeo/Zabbix-Modules",
