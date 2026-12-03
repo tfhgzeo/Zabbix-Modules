@@ -28,10 +28,10 @@ foreach ($trace as $index => $entry) {
 
 $range_start = $intervals ? min(array_column($intervals, 'start')) : (int) $data['anchor'];
 $range_end = $intervals ? max(array_column($intervals, 'end')) : $range_start;
-if ($range_end <= $range_start) {
-	$range_start -= 1;
-	$range_end += 1;
-}
+$session_range = max(1, $range_end - $range_start);
+$padding = max(1, (int) ceil($session_range * 0.05));
+$range_start -= $padding;
+$range_end += $padding;
 $range = $range_end - $range_start;
 
 $summary_fields = [
@@ -61,26 +61,33 @@ $page->addItem(new CTag('style', true, <<<'CSS'
 	.fgt-trace-metric { min-width: 0; padding: 10px 12px; border: 1px solid rgba(128,128,128,.28); border-radius: var(--surface-border-radius, 4px); background: var(--trace-bg-color, inherit); }
 	.fgt-trace-metric-label { color: var(--trace-muted-color, inherit); font-size: 11px; line-height: 1.4; }
 	.fgt-trace-metric-value { margin-top: 4px; font-weight: 600; overflow-wrap: anywhere; }
-	.fgt-trace-panel.trace-view { display: grid; block-size: auto; min-block-size: 0; grid-template-rows: auto 56px minmax(0, 1fr); border: 1px solid var(--trace-border-color, rgba(128,128,128,.28)); border-radius: var(--surface-border-radius, 4px); }
+	.fgt-trace-panel.trace-view { --trace-row-block-size: 80px; display: grid; block-size: auto; min-block-size: 0; grid-template-rows: auto 56px minmax(0, 1fr); border: 1px solid var(--trace-border-color, rgba(128,128,128,.28)); border-radius: var(--surface-border-radius, 4px); }
 	.fgt-trace-panel .trace-view-header { min-height: 40px; }
 	.fgt-trace-panel .trace-timeline { position: relative; min-width: 0; overflow: hidden; }
-	.fgt-trace-panel .trace-overview { position: relative; height: 56px; }
-	.fgt-trace-panel .trace-overview-bar { position: absolute; top: 14px; left: var(--trace-span-start); width: max(2px, var(--trace-span-width)); height: 14px; border-radius: 2px; background: var(--trace-span-color, #5794f2); opacity: .8; }
-	.fgt-trace-panel .trace-view-container { max-height: 70vh; overflow: auto; }
-	.fgt-trace-panel .trace-scroll { min-width: 680px; }
-	.fgt-trace-panel .trace-body { display: flex; min-width: 680px; }
-	.fgt-trace-panel .trace-tree { flex: 0 0 30%; min-width: 210px; grid-template-rows: 38px auto; }
+	.fgt-trace-panel .trace-overview { position: relative; box-sizing: border-box; width: 80%; height: 56px; margin: 0 auto; }
+	.fgt-trace-panel .trace-overview-bar { position: absolute; z-index: 1; top: 14px; left: calc(var(--trace-span-start) + 2px); width: max(2px, calc(var(--trace-span-width) - 4px)); height: 14px; border-radius: 999px; background: var(--trace-span-color, #5794f2); opacity: .8; cursor: pointer; }
+	.fgt-trace-panel .trace-overview-marker { position: absolute; z-index: 2; top: 16px; left: var(--trace-event-position); width: 10px; height: 10px; border: 2px solid #5794f2; border-radius: 50%; background: var(--trace-bg-color, #2b2b2b); cursor: pointer; }
+	.fgt-trace-panel .trace-overview-marker.is-denied, .fgt-trace-panel .trace-overview-marker.is-failure { border-color: #e02f44; }
+	.fgt-trace-panel .trace-overview-marker.is-error { border-color: #ff9830; }
+	.fgt-trace-panel .trace-overview-marker.is-success { border-color: #56a64b; }
+	.fgt-trace-panel .trace-overview-bar:focus, .fgt-trace-panel .trace-overview-marker:focus { outline: 2px solid currentColor; outline-offset: 2px; }
+	.fgt-trace-panel .trace-view-container { height: auto; max-height: none; overflow: visible; }
+	.fgt-trace-panel .trace-scroll { width: 100%; min-width: 0; }
+	.fgt-trace-panel .trace-body { display: flex; width: 100%; min-width: 0; }
+	.fgt-trace-panel .trace-tree { flex: 0 0 30%; min-width: 0; max-width: 340px; grid-template-rows: 38px auto; }
 	.fgt-trace-panel .trace-tree-header, .fgt-trace-panel .trace-time-header { min-height: 38px; }
-	.fgt-trace-panel .fgt-trace-tree-rows, .fgt-trace-panel .fgt-trace-waterfall-rows { display: grid; grid-auto-rows: var(--trace-row-block-size, 64px); }
+	.fgt-trace-panel .trace-time { flex: 1 1 0; min-width: 0; }
+	.fgt-trace-panel .fgt-trace-tree-rows, .fgt-trace-panel .fgt-trace-waterfall-rows { display: grid; grid-auto-rows: var(--trace-row-block-size); }
 	.fgt-trace-panel .trace-tree-row { display: flex; flex-direction: column; justify-content: center; min-width: 0; padding: 5px 10px; border-bottom: 1px solid var(--trace-border-color, rgba(128,128,128,.18)); cursor: pointer; }
 	.fgt-trace-panel .trace-tree-row:hover, .fgt-trace-panel .trace-tree-row:focus, .fgt-trace-panel .trace-tree-row.is-selected { background: rgba(128,128,128,.12); outline: none; }
-	.fgt-trace-title { font-weight: 600; overflow-wrap: anywhere; }
-	.fgt-trace-subtitle { display: grid; gap: 2px; margin-top: 3px; color: var(--trace-muted-color, inherit); font-size: 11px; line-height: 1.25; overflow-wrap: anywhere; }
+	.fgt-trace-title { min-width: 0; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+	.fgt-trace-subtitle { display: grid; min-width: 0; gap: 2px; margin-top: 3px; color: var(--trace-muted-color, inherit); font-size: 11px; line-height: 1.25; }
+	.fgt-trace-subtitle > div { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
 	.fgt-trace-panel .trace-time { grid-template-rows: 38px minmax(0, 1fr); }
-	.fgt-trace-panel .trace-time-header { position: sticky; top: 0; z-index: 2; background: var(--trace-bg-color, inherit); }
+	.fgt-trace-panel .trace-time-header { position: sticky; top: 0; z-index: 2; width: 100%; min-width: 0; overflow: hidden; background: var(--trace-bg-color, inherit); }
 	.fgt-trace-panel .trace-waterfall { position: relative; overflow: hidden; padding: 0 11px; background: var(--trace-bg-color, inherit); }
 	.fgt-trace-panel .trace-waterfall-row { position: relative; min-height: var(--trace-row-block-size, 64px); border-bottom: 1px solid var(--trace-border-color, rgba(128,128,128,.18)); cursor: pointer; }
-	.fgt-trace-panel .trace-span-bar { position: absolute; left: var(--trace-span-start); width: max(4px, var(--trace-span-width)); height: 12px; border-radius: 3px; background: var(--trace-span-color, #5794f2); }
+	.fgt-trace-panel .trace-span-bar { position: absolute; left: var(--trace-span-start); width: max(4px, var(--trace-span-width)); height: 12px; border-radius: 999px; background: var(--trace-span-color, #5794f2); }
 	.fgt-trace-panel .trace-span-bar.is-forward { top: 12px; }
 	.fgt-trace-panel .trace-span-bar.is-reverse { top: 38px; opacity: .72; background-image: repeating-linear-gradient(135deg, transparent 0 5px, rgba(255,255,255,.55) 5px 7px); }
 	.fgt-trace-panel .trace-span-bar.is-failure { --trace-span-color: #e02f44; opacity: 1; }
@@ -91,7 +98,8 @@ $page->addItem(new CTag('style', true, <<<'CSS'
 	.fgt-trace-panel .trace-span-bar.is-error { --trace-span-color: #ff9830; }
 	.fgt-trace-panel .trace-span-bar.is-success { --trace-span-color: #56a64b; }
 	.fgt-trace-panel .trace-span-bar.is-reverse.is-failure { --trace-span-color: #e02f44; }
-	.fgt-trace-panel .trace-time-tick { --trace-tick-position: var(--fgt-tick-position); }
+	.fgt-trace-panel .trace-time-tick { --trace-tick-position: var(--fgt-tick-position); min-width: 0; max-width: 100%; }
+	.fgt-trace-panel .trace-time-tick > span { max-width: 100%; overflow: hidden; white-space: nowrap; }
 	.fgt-trace-panel .trace-grid-line { --trace-grid-line-position: var(--fgt-tick-position); }
 	.fgt-trace-panel .trace-event-marker { --trace-marker-border-color: #5794f2; --trace-marker-bg-color: var(--trace-bg-color, #2b2b2b); }
 	.fgt-trace-panel .trace-event-marker { position: absolute; left: var(--trace-event-position); width: 10px; height: 10px; border: 2px solid var(--trace-marker-border-color); border-radius: 50%; background: var(--trace-marker-bg-color); }
@@ -103,12 +111,28 @@ $page->addItem(new CTag('style', true, <<<'CSS'
 	.fgt-trace-panel .trace-event-marker.is-failure { --trace-marker-border-color: #e02f44; }
 	.fgt-trace-panel .trace-time-tick > span { top: 4px; }
 	.fgt-trace-panel .trace-waterfall-row:hover, .fgt-trace-panel .trace-waterfall-row:focus, .fgt-trace-panel .trace-waterfall-row.is-selected { background: rgba(128,128,128,.12); outline: none; }
-	.fgt-trace-legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 0; color: var(--trace-muted-color, inherit); font-size: 11px; }
-	.fgt-trace-legend-denied::before, .fgt-trace-legend-success::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 2px; }
-	.fgt-trace-legend-denied::before { background: #e02f44; }
-	.fgt-trace-legend-success::before { background: #56a64b; }
+	.fgt-trace-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 10px 0; color: var(--trace-muted-color, inherit); font-size: 11px; }
+	.fgt-trace-legend-item { display: inline-flex; align-items: center; gap: 6px; }
+	.fgt-trace-legend-icon { display: inline-block; width: 18px; height: 8px; flex: 0 0 18px; border-radius: 999px; background: #5794f2; }
+	.fgt-trace-legend-icon-return, .fgt-trace-legend-icon-no-response { background-image: repeating-linear-gradient(135deg, transparent 0 5px, rgba(255,255,255,.75) 5px 7px); }
+	.fgt-trace-legend-icon-point { width: 10px; height: 10px; flex-basis: 10px; border: 2px solid #5794f2; border-radius: 50%; background: transparent; }
+	.fgt-trace-legend-icon-no-response, .fgt-trace-legend-icon-denied { background-color: #e02f44; }
+	.fgt-trace-legend-icon-error { background-color: #ff9830; }
+	.fgt-trace-legend-icon-accepted { background-color: #56a64b; }
+	.fgt-trace-legend-icon-other { background-color: #5794f2; }
 	.fgt-trace-empty { margin: 16px 0; }
 	@media (max-width: 1100px) { .fgt-trace-chart { max-height: 70vh; } }
+	@media (max-width: 700px) {
+		.fgt-trace-panel .trace-tree { flex-basis: 38%; }
+		.fgt-trace-panel .trace-tree-row { padding-right: 6px; padding-left: 6px; }
+		.fgt-trace-panel .trace-time-tick:nth-child(2), .fgt-trace-panel .trace-time-tick:nth-child(4) { display: none; }
+		.fgt-trace-panel .trace-waterfall { padding-right: 6px; padding-left: 6px; }
+	}
+	@media (max-width: 420px) {
+		.fgt-trace-panel .trace-tree { flex-basis: 42%; }
+		.fgt-trace-panel .trace-time-tick:nth-child(3) { display: none; }
+		.fgt-trace-panel .trace-time-tick > span { font-size: 10px; }
+	}
 	.fgt-log-overlay[hidden] { display: none; }
 	.fgt-log-overlay:not([hidden]) { position: fixed; inset: 0; z-index: 1200; display: flex; justify-content: flex-end; background: rgba(0,0,0,.38); }
 	.fgt-log-panel { position: relative; box-sizing: border-box; width: min(580px, 92vw); height: 100%; overflow-y: auto; padding: 16px; }
@@ -223,17 +247,23 @@ foreach ($intervals as $index => $interval) {
 		: (in_array($action, ['accept', 'close', 'server-rst', 'client-rst'], true) ? 'is-success' : ''));
 	$service = trim(($fields['service'] ?? '').(isset($fields['proto']) ? ' · proto '.$fields['proto'] : ''));
 	$event_title = trim(($fields['subtype'] ?? $fields['type'] ?? _('Traffic')).' · '.$action, ' ·');
+	$forward_text = _('Forward').': '.($endpoints !== '' ? $endpoints : '—');
+	$return_lines = [];
+	if ($received_bytes > 0) {
+		$return_text = _('Return').': '.($destination !== '' ? $destination.' → '.$source : '—');
+		$return_lines[] = (new CDiv($return_text))->setAttribute('title', $return_text);
+	}
+	elseif ($response_missing) {
+		$return_text = _('Return').': no response';
+		$return_lines[] = (new CDiv($return_text))->setAttribute('title', $return_text);
+	}
 	$tooltip = zbx_date2str('Y-m-d H:i:s', $interval['start']).' – '.zbx_date2str('Y-m-d H:i:s', $interval['end'])
 		.($interval['duration'] > 0 ? ' ('.$interval['duration'].' s)' : '');
 	$meta = (new CDiv())
-		->addItem((new CDiv($event_title))->addClass('fgt-trace-title'))
+		->addItem((new CDiv($event_title))->addClass('fgt-trace-title')->setAttribute('title', $event_title))
 		->addItem((new CDiv([
-			(new CDiv(_('Forward').': '.($endpoints !== '' ? $endpoints : '—')
-				.($sent_bytes > 0 ? ' · '.number_format($sent_bytes, 0, '.', ',').' bytes' : ''))),
-			...($received_bytes > 0
-				? [(new CDiv(_('Return').': '.($destination !== '' ? $destination.' → '.$source : '—')
-					.' · '.number_format($received_bytes, 0, '.', ',').' bytes'))]
-				: ($response_missing ? [(new CDiv(_('Return').': no response'))] : []))
+			(new CDiv($forward_text))->setAttribute('title', $forward_text),
+			...$return_lines
 		]))->addClass('fgt-trace-subtitle'));
 	$tree_rows->addItem((new CDiv($meta))
 		->addClass('trace-tree-row fgt-trace-row')
@@ -268,9 +298,21 @@ foreach ($intervals as $index => $interval) {
 		$overview->addItem((new CDiv())
 			->addClass('trace-overview-bar'.($bar_class !== '' ? ' '.$bar_class : ''))
 			->setAttribute('style', '--trace-span-start: '.$start_percent.'%; --trace-span-width: '.$width_percent.'%;')
-			->setAttribute('title', $tooltip));
+			->setAttribute('title', $tooltip)
+			->setAttribute('data-trace-index', (string) $index)
+			->setAttribute('role', 'button')
+			->setAttribute('tabindex', '0')
+			->setAttribute('aria-label', _('Show log in waterfall')));
 	}
 	else {
+		$overview->addItem((new CDiv())
+			->addClass('trace-overview-marker'.($bar_class !== '' ? ' '.$bar_class : ''))
+			->setAttribute('style', '--trace-event-position: '.$start_percent.'%;')
+			->setAttribute('title', $tooltip)
+			->setAttribute('data-trace-index', (string) $index)
+			->setAttribute('role', 'button')
+			->setAttribute('tabindex', '0')
+			->setAttribute('aria-label', _('Show log in waterfall')));
 		$waterfall_row->addItem((new CDiv())
 			->addClass('trace-event-marker is-forward'.($bar_class !== '' ? ' '.$bar_class : ''))
 			->setAttribute('style', '--trace-event-position: '.$start_percent.'%;')
@@ -297,11 +339,23 @@ if (!$trace) {
 	$page->addItem((new CWarning(_('No traffic logs found for this FortiGate session.')))->addClass('fgt-trace-empty'));
 }
 else {
-	$page->addItem((new CDiv([
-		(new CTag('span', true, _('Session duration'))),
-		(new CTag('span', true, _('Denied / failed')))->addClass('fgt-trace-legend-denied'),
-		(new CTag('span', true, _('Accepted / closed')))->addClass('fgt-trace-legend-success')
-	]))->addClass('fgt-trace-legend'));
+	$legend_items = [];
+	foreach ([
+		'forward' => _('Forward traffic'),
+		'return' => _('Return traffic'),
+		'point' => _('Point event'),
+		'no-response' => _('No response'),
+		'denied' => _('Denied / blocked'),
+		'error' => _('Error / failed'),
+		'accepted' => _('Accepted / closed'),
+		'other' => _('Other action')
+	] as $symbol => $label) {
+		$legend_items[] = (new CDiv([
+			(new CTag('span', true))->addClass('fgt-trace-legend-icon fgt-trace-legend-icon-'.$symbol),
+			new CTag('span', true, $label)
+		]))->addClass('fgt-trace-legend-item');
+	}
+	$page->addItem((new CDiv($legend_items))->addClass('fgt-trace-legend'));
 	$trace_id = _('Trace ID: ').$data['serial'].' / '.($data['vdom'] !== '' ? $data['vdom'].' / ' : '').$data['sessionid'];
 	$trace_panel = (new CDiv([
 		(new CDiv([
@@ -377,13 +431,41 @@ $trace_details_js = '(function() {
 		});
 		openRecord(row.dataset.traceIndex);
 	};
+	const scrollToWaterfallRecord = function(index) {
+		const chart = workspace.querySelector(".trace-view-container");
+		const row = workspace.querySelector(".trace-waterfall-row[data-trace-index=\"" + index + "\"]");
+		if (!chart || !row) return;
+
+		workspace.querySelectorAll(".fgt-trace-row.is-selected").forEach(function(selected) {
+			selected.classList.remove("is-selected");
+		});
+		workspace.querySelectorAll(".fgt-trace-row[data-trace-index=\"" + index + "\"]").forEach(function(matchingRow) {
+			matchingRow.classList.add("is-selected");
+		});
+
+		const chartRect = chart.getBoundingClientRect();
+		const rowRect = row.getBoundingClientRect();
+		const top = chart.scrollTop + rowRect.top - chartRect.top - (chart.clientHeight - row.clientHeight) / 2;
+		chart.scrollTo({top: Math.max(0, top), behavior: "smooth"});
+	};
 	workspace.addEventListener("click", function(event) {
+		const overviewItem = event.target.closest(".trace-overview-bar[data-trace-index], .trace-overview-marker[data-trace-index]");
+		if (overviewItem) {
+			scrollToWaterfallRecord(overviewItem.dataset.traceIndex);
+			return;
+		}
 		const row = event.target.closest(".fgt-trace-row");
 		if (row) {
 			selectRecord(row);
 		}
 	});
 	workspace.addEventListener("keydown", function(event) {
+		const overviewItem = event.target.closest(".trace-overview-bar[data-trace-index], .trace-overview-marker[data-trace-index]");
+		if (overviewItem && (event.key === "Enter" || event.key === " ")) {
+			event.preventDefault();
+			scrollToWaterfallRecord(overviewItem.dataset.traceIndex);
+			return;
+		}
 		const row = event.target.closest(".fgt-trace-row");
 		if (row && (event.key === "Enter" || event.key === " ")) {
 			event.preventDefault();
