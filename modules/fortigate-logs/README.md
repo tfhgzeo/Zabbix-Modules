@@ -3,6 +3,7 @@
 Módulo de frontend para pesquisar e analisar logs FortiGate recebidos pelo APM do Zabbix. Ele usa a sessão e as permissões do usuário conectado e consulta os registros pela API `apmlog.get`. O módulo não acessa o ClickHouse diretamente nem armazena credenciais.
 
 - **Autor:** gmoreira
+- **Versão:** 1.2.0
 - **GitHub:** [tfhgzeo/Zabbix-Modules](https://github.com/tfhgzeo/Zabbix-Modules)
 
 ## Requisitos
@@ -64,11 +65,11 @@ Mostra separadamente os registros `type=utm`, `subtype=webfilter`, com tipo/cate
 
 Mostra registros `type=event` e `subtype=system`, incluindo interface, descrição do evento e campos presentes, como `total`, `used`, `user` e `reason`. Filtros disponíveis: host, grupo de hosts, **Event**, severidade, texto e período. O filtro **Event** pesquisa somente o valor da coluna **Event**: a descrição (`logdesc`) ou, quando ela não existe, o tipo/subtipo. O filtro **Contains** continua pesquisando o conteúdo do log.
 
-As duas telas usam o seletor nativo de período do Zabbix. A tabela exibe a severidade como badge e abre os detalhes ao clicar em qualquer parte da linha.
+As telas usam o seletor nativo de período do Zabbix. As linhas abrem os detalhes ao clicar em qualquer parte. Traffic Logs e Event System Logs exibem a severidade como badge; Web Filter Logs exibe a ação/resultado sem badge de severidade.
 
 ### Trace de sessão
 
-Nos detalhes de um log de tráfego que contenha `devid` e `sessionid`, use **Trace this session** para abrir a visualização da sessão inspirada na tela de traces do APM. A tela apresenta o waterfall da sessão, com eventos e endpoints ao lado das barras de duração. Eventos sem duração aparecem como marcadores. Clique em uma linha ou barra para abrir os atributos daquele log. A consulta correlaciona registros pelo serial do equipamento, VDOM e ID da sessão, em uma janela de 24 horas antes e depois do horário do log selecionado.
+Nos detalhes de um log de tráfego que contenha `devid` e `sessionid`, use **Trace this session** para abrir a visualização da sessão inspirada na tela de traces do APM. A tela apresenta o waterfall da sessão, com eventos e endpoints ao lado das barras. Cada barra começa no horário do log e se estende até o horário do próximo evento da sessão; ela não usa o campo `duration` do registro. Eventos sem intervalo aparecem como marcadores. Clique em uma linha ou barra para abrir os atributos daquele log. A consulta correlaciona registros pelo serial do equipamento, VDOM e ID da sessão, em uma janela de 24 horas antes e depois do horário do log selecionado.
 
 O trace correlaciona os logs armazenados no APM; não representa captura de pacotes nem caminho completo de cada pacote. A consulta é limitada a 5.000 registros retornados pelo APM.
 
