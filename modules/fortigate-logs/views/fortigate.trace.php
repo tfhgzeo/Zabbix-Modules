@@ -5,7 +5,9 @@
 
 $page = (new CHtmlPage())->setTitle(_('FortiGate session trace'));
 $back_url = (new CUrl('zabbix.php'))->setArgument('action', 'fortigate.traffic')->getUrl();
-$page->addItem((new CLink(_('Back to Traffic Logs'), $back_url))->addClass('btn-alt'));
+$page->addItem((new CButton('fgt-back-traffic', _('Back to Traffic Logs')))
+	->addClass('button')
+	->setAttribute('onclick', 'window.location.href = '.json_encode($back_url)));
 
 $trace = $data['trace'];
 $intervals = [];

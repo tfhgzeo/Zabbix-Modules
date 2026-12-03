@@ -408,7 +408,14 @@ $details_panel = (new CDiv())
 		->addClass('fgt-log-panel')
 		->addClass('overlay-dialogue')
 		->addItem((new CDiv([
-			new CTag('strong', true, _('Log details')),
+			(new CDiv([
+				new CTag('strong', true, _('Log details')),
+				(new CButton('fgt-trace-button', _('Trace this session')))
+					->addClass('button')
+					->setId('fgt-trace-button')
+					->setAttribute('type', 'button')
+					->setAttribute('hidden', 'hidden')
+			]))->addClass('fgt-log-title-actions'),
 			(new CButtonIcon(ZBX_ICON_CLOSE))
 				->setId('fgt-log-close')
 				->setAttribute('aria-label', _('Close'))
@@ -421,7 +428,9 @@ $page->addItem(new CTag('style', true, '
 	.fgt-log-overlay[hidden] { display: none; }
 	.fgt-log-overlay:not([hidden]) { position: fixed; inset: 0; z-index: 1200; display: flex; justify-content: flex-end; background: rgba(0,0,0,.38); }
 	.fgt-log-panel { position: relative; box-sizing: border-box; width: min(580px, 92vw); height: 100%; overflow-y: auto; padding: 16px; }
-	.fgt-log-panel-header { display: flex; align-items: center; justify-content: space-between; position: sticky; top: -16px; z-index: 1; padding: 12px 0; }
+	.fgt-log-panel-header { display: flex; align-items: center; justify-content: space-between; position: static; padding: 12px 0; }
+	.fgt-log-title-actions { display: flex; align-items: center; gap: 12px; }
+	.fgt-log-title-actions > .button[hidden] { display: none; }
 	#fgt-log-close { box-sizing: border-box; width: 32px; min-width: 32px; height: 32px; padding: 0; }
 	#fgt-log-close::before { display: inline-block; width: 12px; height: 12px; font-size: 12px !important; line-height: 12px; }
 	.fgt-log-section { border-bottom: 1px solid rgba(128,128,128,.25); }
@@ -468,7 +477,6 @@ $page->addItem(new CTag('style', true, '
 	.fgt-log-pair { display: grid; grid-template-columns: minmax(145px, 44%) minmax(0, 1fr); gap: 12px; padding: 5px 8px; }
 	.fgt-log-key { color: var(--font-alt-color, #999); }
 	.fgt-log-value { text-align: left; overflow-wrap: anywhere; white-space: pre-wrap; }
-	.fgt-trace-link { margin: 12px 8px; }
 	@media (max-width: 700px) { .fgt-log-panel { width: 100%; } }
 '));
 
@@ -505,7 +513,12 @@ $log_details_js = '(function() {
 	const table = document.getElementById("fgt-logs-table");
 	const overlay = document.getElementById("fgt-log-overlay");
 	const closeButton = document.getElementById("fgt-log-close");
-	if (!table || !overlay || !closeButton) return;
+	const traceButton = document.getElementById("fgt-trace-button");
+	if (!table || !overlay || !closeButton || !traceButton) return;
+	traceButton.addEventListener("click", function() {
+		const url = traceButton.dataset.url;
+		if (url) window.location.href = url;
+	});
 
 	const fillPairs = function(container, entries) {
 		container.replaceChildren();
@@ -528,6 +541,8 @@ $log_details_js = '(function() {
 	const openRecord = function(index) {
 			const record = records[index];
 			if (!record) return;
+			traceButton.hidden = !record.trace_url;
+			traceButton.dataset.url = record.trace_url || "";
 			const groups = document.getElementById("fgt-log-groups");
 			groups.replaceChildren();
 			Object.entries(record.groups).forEach(function(entry) {
@@ -557,13 +572,6 @@ $log_details_js = '(function() {
 				section.append(toggle, content);
 				groups.append(section);
 			});
-			if (record.trace_url) {
-				const traceLink = document.createElement("a");
-				traceLink.className = "button fgt-trace-link";
-				traceLink.href = record.trace_url;
-				traceLink.textContent = '.zbx_jsvalue(_('Trace this session')).';
-				groups.append(traceLink);
-			}
 			overlay.hidden = false;
 			closeButton.focus();
 	};
