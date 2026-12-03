@@ -16,6 +16,10 @@
       "class": "FortiGateTrafficLogs",
       "view": "fortigate.logs"
     },
+    "fortigate.webfilter": {
+      "class": "FortiGateWebFilterLogs",
+      "view": "fortigate.logs"
+    },
     "fortigate.system": {
       "class": "FortiGateSystemLogs",
       "view": "fortigate.logs"

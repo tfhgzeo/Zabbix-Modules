@@ -13,6 +13,7 @@ class Module extends CModule {
 			->setIcon(ZBX_ICON_APM)
 			->getSubmenu()
 			->add((new CMenuItem(_('Traffic Logs')))->setAction('fortigate.traffic'))
+			->add((new CMenuItem(_('Web Filter Logs')))->setAction('fortigate.webfilter'))
 			->add((new CMenuItem(_('Event System Logs')))->setAction('fortigate.system'));
 	}
 }

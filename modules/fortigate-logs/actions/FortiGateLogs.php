@@ -23,7 +23,11 @@ class FortiGateLogs extends CController {
 	}
 
 	protected function getRouteActionName(): string {
-		return $this->getSelectedLogType() === 'system' ? 'fortigate.system' : 'fortigate.traffic';
+		return match ($this->getSelectedLogType()) {
+			'system' => 'fortigate.system',
+			'webfilter' => 'fortigate.webfilter',
+			default => 'fortigate.traffic'
+		};
 	}
 
 	public function init(): void {
@@ -101,7 +105,7 @@ class FortiGateLogs extends CController {
 
 	protected function doAction(): void {
 		$log_type = $this->getSelectedLogType();
-		$is_traffic = $log_type === 'traffic';
+		$is_traffic = $log_type !== 'system';
 		$action_name = $this->getRouteActionName();
 		$hostids = $this->normalizeIds($this->getInput('hostids', []));
 		$groupids = $this->normalizeIds($this->getInput('groupids', []));
@@ -224,11 +228,13 @@ class FortiGateLogs extends CController {
 			if (($hostids || $groupids) && !$matched_hosts) {
 				continue;
 			}
-			if ($is_traffic && $service !== '' && !$this->matchesAny($service, [$fields['service'] ?? '', $fields['app'] ?? ''])) {
+			if ($is_traffic && $service !== '' && !$this->matchesAny($service, [
+				$fields['service'] ?? '', $fields['app'] ?? '', $fields['appcat'] ?? '', $fields['catdesc'] ?? ''
+			])) {
 				continue;
 			}
 			if ($is_traffic && $destination !== '' && !$this->matchesAny($destination, [
-				$fields['dstip'] ?? '', $fields['dstport'] ?? ''
+				$fields['dstip'] ?? '', $fields['dstport'] ?? '', $fields['hostname'] ?? '', $fields['url'] ?? ''
 			])) {
 				continue;
 			}
@@ -240,15 +246,30 @@ class FortiGateLogs extends CController {
 			$event_column_value = (string) ($fields['logdesc'] ?? trim(
 					($fields['type'] ?? '').' / '.($fields['subtype'] ?? ''), ' /'
 			));
-			if (!$is_traffic && $event !== '' && !$this->matchesAny($event, [$event_column_value])) {
-				continue;
+			$event_values = [$event_column_value];
+			if ($log_type === 'webfilter') {
+				$event_values = [
+					$fields['eventtype'] ?? '', $fields['catdesc'] ?? '', $fields['cat'] ?? '', $fields['error'] ?? ''
+				];
 			}
-			if ($is_traffic && $action !== '' && !$this->matchesAny($action, [$fields['action'] ?? ''])) {
+			if ($event !== '' && ($log_type === 'system' || $log_type === 'webfilter')
+					&& !$this->matchesAny($event, $event_values)) {
 				continue;
 			}
 			$fortigate_level = strtolower(trim((string) ($fields['level'] ?? '')));
 			$severity_text = $fortigate_level !== '' ? $fortigate_level : (string) ($log['severity_text'] ?? '');
 			$severity_category = $this->getSeverityCategory($severity_text, (int) ($log['severity_number'] ?? 0));
+			if ($is_traffic && $action !== '') {
+				$action_values = [$fields['action'] ?? ''];
+				if (strtolower(trim((string) ($fields['action'] ?? ''))) === 'blocked'
+						|| (strtolower(trim((string) ($fields['action'] ?? ''))) === 'close'
+							&& ($fortigate_level === 'error' || $severity_category === 'error'))) {
+					$action_values[] = 'Block';
+				}
+				if (!$this->matchesAny($action, $action_values)) {
+					continue;
+				}
+			}
 			if ($severity && !in_array($severity_category, $severity, true)) {
 				continue;
 			}

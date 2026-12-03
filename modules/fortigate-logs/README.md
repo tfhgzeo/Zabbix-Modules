@@ -24,7 +24,7 @@ O módulo apresenta logs que contenham `devid`, `serial` ou `serial_number` no c
 
 2. No frontend, abra **Administration → General → Modules**.
 3. Clique em **Scan directory** e habilite **FortiGate Logs**.
-4. Recarregue a página do Zabbix. O menu **Analyzer** aparecerá com as telas **Traffic Logs** e **Event System Logs**.
+4. Recarregue a página do Zabbix. O menu **Analyzer** aparecerá com as telas **Traffic Logs**, **Web Filter Logs** e **Event System Logs**.
 
 Para uma instalação Docker, adicione um bind mount ao serviço do frontend existente no Compose. Exemplo de trecho para incorporar à configuração do serviço (o nome do serviço pode variar):
 
@@ -54,7 +54,11 @@ Ao clicar no nome do host, o Zabbix abre o menu contextual padrão do host.
 
 ### Traffic Logs
 
-Mostra registros `type=traffic`, incluindo origem, destino, serviço, ação, política e resumo do evento. Filtros disponíveis: host, grupo de hosts, serviço, destino, origem, severidade, ação, texto e período.
+Mostra somente registros `type=traffic`, incluindo origem, destino, serviço, ação, política e resumo do evento. Filtros disponíveis: host, grupo de hosts, serviço, destino, origem, severidade, ação, texto e período.
+
+### Web Filter Logs
+
+Mostra separadamente os registros `type=utm`, `subtype=webfilter`, com tipo/categoria do evento, resultado, origem, URL, serviço e detalhes como método HTTP, perfil, erro e user agent. Filtros disponíveis: host, grupo de hosts, evento/categoria, serviço, destino ou URL, origem, severidade, ação, texto e período.
 
 ### Event System Logs
 
@@ -70,7 +74,7 @@ O trace correlaciona os logs armazenados no APM; não representa captura de paco
 
 ### Personalização das colunas
 
-Use o botão de engrenagem acima da tabela para exibir ou ocultar colunas e restaurar a disposição inicial. Arraste o cabeçalho de uma coluna para reordená-la e arraste sua borda direita para ajustar a largura. A configuração é salva no armazenamento local do navegador e separada entre **Traffic Logs** e **Event System Logs**; ela não é sincronizada entre navegadores ou dispositivos.
+Use o botão de engrenagem acima da tabela para exibir ou ocultar colunas e restaurar a disposição inicial. Arraste o cabeçalho de uma coluna para reordená-la e arraste sua borda direita para ajustar a largura. A configuração é salva no armazenamento local do navegador e separada entre **Traffic Logs**, **Web Filter Logs** e **Event System Logs**; ela não é sincronizada entre navegadores ou dispositivos.
 
 ## Detalhes do log
 
@@ -86,6 +90,8 @@ O painel organiza os campos em grupos expansíveis:
 Para eventos de configuração, o painel mostra `Config Path` (`cfgpath`), `Config Object` (`cfgobj`) e `Config Attributes` (`cfgattr`) quando esses campos existem no registro.
 
 Campos vazios são omitidos. A data/hora é formatada pelo frontend do Zabbix no fuso horário do usuário.
+
+O grupo **Complete log** exibe o corpo original recebido do FortiGate, além dos campos interpretados.
 
 ## Diagnóstico
 

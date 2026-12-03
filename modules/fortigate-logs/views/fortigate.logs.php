@@ -6,8 +6,10 @@
 $this->addJsFile('class.calendar.js');
 $this->addJsFile('gtlc.js');
 $is_system = ($data['log_type'] ?? 'traffic') === 'system';
-$is_traffic = !$is_system;
-$action_name = $data['action_name'] ?? ($is_system ? 'fortigate.system' : 'fortigate.traffic');
+$is_webfilter = ($data['log_type'] ?? '') === 'webfilter';
+$is_traffic = ($data['log_type'] ?? 'traffic') === 'traffic';
+$has_traffic_filters = $is_traffic || $is_webfilter;
+$action_name = $data['action_name'] ?? ($is_system ? 'fortigate.system' : ($is_webfilter ? 'fortigate.webfilter' : 'fortigate.traffic'));
 
 $severity_options = [
 	['label' => _('Emergency'), 'value' => 'emergency'],
@@ -62,7 +64,7 @@ $filter_left = (new CFormGrid())
 		]))->setWidth(ZBX_TEXTAREA_FILTER_SMALL_WIDTH))
 	])
 	;
-if ($is_traffic) {
+if ($has_traffic_filters) {
 	$filter_left
 		->addItem([new CLabel(_('Service'), 'service'), new CFormField(new CTextBox('service', $data['service'], false, 64))])
 		->addItem([new CLabel(_('Destination'), 'destination'), new CFormField((new CTextBox('destination', $data['destination'], false, 64))
@@ -71,9 +73,9 @@ if ($is_traffic) {
 
 $filter_right = (new CFormGrid())
 	->addClass(CFormGrid::ZBX_STYLE_FORM_GRID_LABEL_WIDTH_TRUE);
-if (!$is_traffic) {
+if ($is_system || $is_webfilter) {
 	$filter_right->addItem([
-		new CLabel(_('Event'), 'event'),
+		new CLabel($is_webfilter ? _('Event type / category') : _('Event'), 'event'),
 		new CFormField(new CTextBox('event', $data['event'], false, 128))
 	]);
 }
@@ -95,7 +97,7 @@ $filter_right->addItem([
 			->setAttribute('data-field-name', 'severity'))
 	])
 	;
-if ($is_traffic) {
+if ($has_traffic_filters) {
 	$filter_right->addItem([
 		new CLabel(_('Action'), 'log_action'),
 		new CFormField(new CTextBox('log_action', $data['action'], false, 64))
@@ -120,14 +122,18 @@ $filter = (new CFilter())
 
 $table_headers = $is_system ? [
 		_('Time'), _('FortiGate host'), _('FortiGate serial'), _('Severity'), _('Event'), _('Message'), _('Event details')
+	] : ($is_webfilter ? [
+		_('Time'), _('FortiGate host'), _('FortiGate serial'), _('Severity'), _('Event type / category'), _('Action / result'),
+		_('Source'), _('Destination / URL'), _('Service'), _('Event details')
 	] : [
 		_('Time'), _('FortiGate host'), _('FortiGate serial'), _('Severity'), _('Type / subtype'), _('Action / event'),
 		_('Source / interface'), _('Destination'), _('Service'), _('Event details')
-	];
+	]);
 $column_keys = $is_system
 	? ['time', 'host', 'serial', 'severity', 'event', 'message', 'details']
 	: ['time', 'host', 'serial', 'severity', 'type', 'action', 'source', 'destination', 'service', 'details'];
-$empty_message = $is_system ? _('No FortiGate system logs found for this period.') : _('No FortiGate traffic logs found for this period.');
+$empty_message = $is_system ? _('No FortiGate system logs found for this period.')
+	: ($is_webfilter ? _('No FortiGate Web Filter logs found for this period.') : _('No FortiGate traffic logs found for this period.'));
 $table = (new CTableInfo($empty_message))
 	->setId('fgt-logs-table')
 	->setHeader($table_headers);
@@ -174,6 +180,10 @@ foreach ($page_logs as $log_index => $log) {
 		$trace_anchor = $apm_seconds;
 	}
 	$type = trim(($fields['type'] ?? '').' / '.($fields['subtype'] ?? ''), ' /');
+	$webfilter_event = trim(($fields['eventtype'] ?? '').' / '.($fields['catdesc'] ?? $fields['cat'] ?? ''), ' /');
+	if ($webfilter_event === '') {
+		$webfilter_event = $type;
+	}
 	$severity = $log['severity'] !== '' ? $log['severity'] : ($fields['level'] ?? '');
 	$event_message = $fields['msg'] ?? '';
 	if ($event_message === ($fields['logdesc'] ?? null)) {
@@ -237,11 +247,20 @@ foreach ($page_logs as $log_index => $log) {
 		_('Security') => [
 			_('Level') => $severity,
 			_('Application') => $fields['app'] ?? '',
-			_('Application Category') => $fields['appcat'] ?? ''
+			_('Application Category') => $fields['appcat'] ?? '',
+			_('Web Filter Category') => $fields['catdesc'] ?? $fields['cat'] ?? '',
+			_('Web Filter Profile') => $fields['profile'] ?? ''
 		],
 		_('Event') => [
-			_('Destination IP') => $fields['dstip'] ?? '',
+			_('Destination IP / Host') => $fields['dstip'] ?? $fields['hostname'] ?? $fields['url'] ?? '',
 			_('Destination Port') => $fields['dstport'] ?? '',
+			_('URL') => $fields['url'] ?? '',
+			_('HTTP Method') => $fields['httpmethod'] ?? '',
+			_('Request Type') => $fields['reqtype'] ?? '',
+			_('Direction') => $fields['direction'] ?? '',
+			_('Event Type') => $fields['eventtype'] ?? '',
+			_('Web Filter Error') => $fields['error'] ?? '',
+			_('User Agent') => $fields['agent'] ?? '',
 			_('Destination Interface') => $fields['dstintf'] ?? '',
 			_('Destination Country') => $fields['dstcountry'] ?? '',
 			_('Protocol') => $fields['proto'] ?? '',
@@ -263,6 +282,10 @@ foreach ($page_logs as $log_index => $log) {
 			_('Syslog priority') => $fields['syslog.priority'] ?? ''
 		]
 	];
+	$raw_log = (string) ($log['body'] ?? '');
+	if ($raw_log !== '') {
+		$groups[_('Complete log')] = [_('Raw log') => $raw_log];
+	}
 	foreach ($groups as $group_name => &$group_fields) {
 		$group_fields = array_filter($group_fields, static fn($value) => $value !== '');
 		if (!$group_fields) {
@@ -289,16 +312,31 @@ foreach ($page_logs as $log_index => $log) {
 		$source = $fields['srcintf'] ?? $fields['interface'] ?? '';
 	}
 	$interface = $fields['srcintf'] ?? $fields['interface'] ?? '';
-	$destination = trim(($fields['dstip'] ?? '').(isset($fields['dstport']) ? ':'.$fields['dstport'] : ''), ':');
+	$destination = trim(($fields['dstip'] ?? $fields['hostname'] ?? $fields['url'] ?? '')
+		.(isset($fields['dstport']) ? ':'.$fields['dstport'] : ''), ':');
+	if (($fields['type'] ?? '') === 'utm' && !empty($fields['hostname']) && !empty($fields['dstip'])) {
+		$destination = $fields['hostname'].' ('.$fields['dstip'].')'
+			.(isset($fields['dstport']) ? ':'.$fields['dstport'] : '');
+	}
 	$action = $fields['action'] ?? '';
-	$service = $fields['service'] ?? $fields['app'] ?? '';
+	$is_block_action = strtolower(trim((string) $action)) === 'blocked'
+		|| (strtolower(trim((string) $action)) === 'close'
+		&& (strtolower(trim((string) ($fields['level'] ?? ''))) === 'error'
+			|| ($log['severity_category'] ?? '') === 'error'));
+	$action_display = $is_block_action
+		? (new CTag('span', true, _('Block')))->addClass('fgt-action-badge')->addClass('fgt-action-badge-block')
+		: ($action !== '' ? $action : '—');
+	$service = $fields['service'] ?? $fields['app'] ?? $fields['catdesc'] ?? '';
 	$event_details = $fields['logdesc'] ?? '';
 	$event_value = $fields['logdesc'] ?? $type;
 	$message = $fields['msg'] ?? '';
 	if ($message !== '' && $message !== $event_details) {
 		$event_details .= ($event_details !== '' ? ' · ' : '').$message;
 	}
-	$context_fields = ['total', 'used', 'duration', 'sentbyte', 'rcvdbyte', 'policyname', 'user', 'reason'];
+	$context_fields = [
+		'total', 'used', 'duration', 'sentbyte', 'rcvdbyte', 'policyname', 'user', 'reason',
+		'hostname', 'url', 'catdesc', 'profile', 'eventtype', 'httpmethod', 'reqtype', 'direction', 'error'
+	];
 	foreach ($context_fields as $context_field) {
 		if (isset($fields[$context_field]) && $fields[$context_field] !== '') {
 			$event_details .= ($event_details !== '' ? ' · ' : '').$context_field.'='.$fields[$context_field];
@@ -308,6 +346,7 @@ foreach ($page_logs as $log_index => $log) {
 	$severity_badge = $severity !== ''
 		? (new CTag('span', true, $severity))->addClass('fgt-apm-severity')->addClass('fgt-apm-severity-'.$severity_class)
 		: '';
+	$severity_display = $is_webfilter ? ($severity !== '' ? $severity : '—') : $severity_badge;
 	$fortigate_serial = $fields['devid'] ?? $fields['serial'] ?? $fields['serial_number'] ?? '';
 	$fortigate_host = [];
 	foreach ($log['fortigate_hosts'] as $host) {
@@ -333,11 +372,11 @@ foreach ($page_logs as $log_index => $log) {
 		$time,
 		$fortigate_host,
 		$fortigate_serial,
-		$severity_badge,
-		$type,
-		$action !== '' ? $action : '—',
+		$severity_display,
+		$is_webfilter ? $webfilter_event : $type,
+		$action_display,
 		$source !== '' ? $source : '—',
-		$destination !== '' ? $destination : '—',
+		$is_webfilter && !empty($fields['url']) ? $fields['url'] : ($destination !== '' ? $destination : '—'),
 		$service !== '' ? $service : '—',
 		$event_details !== '' ? $event_details : '—'
 	];
@@ -349,7 +388,8 @@ foreach ($page_logs as $log_index => $log) {
 	$table->addRow($table_row);
 }
 
-$page_title = $is_system ? _('FortiGate system logs') : _('FortiGate traffic logs');
+$page_title = $is_system ? _('FortiGate system logs')
+	: ($is_webfilter ? _('FortiGate Web Filter logs') : _('FortiGate traffic logs'));
 $page = (new CHtmlPage())->setTitle($page_title);
 $page->addItem((new CDiv($filter))->setId('fortigate_logs'));
 $page->addItem((new CDiv([
@@ -423,6 +463,8 @@ $page->addItem(new CTag('style', true, '
 	.fgt-apm-severity-alert { background: #a8293a; color: #fff; }
 	.fgt-apm-severity-emergency { background: #741b2a; color: #fff; }
 	.fgt-apm-severity-unspecified { background: #667085; color: #fff; }
+	.fgt-action-badge { display: inline-block; padding: 2px 9px; border-radius: 12px; font-size: .9em; font-weight: 600; line-height: 1.4; white-space: nowrap; }
+	.fgt-action-badge-block { background: #e55353; color: #fff; }
 	.fgt-log-pair { display: grid; grid-template-columns: minmax(145px, 44%) minmax(0, 1fr); gap: 12px; padding: 5px 8px; }
 	.fgt-log-key { color: var(--font-alt-color, #999); }
 	.fgt-log-value { text-align: left; overflow-wrap: anywhere; white-space: pre-wrap; }
@@ -489,20 +531,22 @@ $log_details_js = '(function() {
 			const groups = document.getElementById("fgt-log-groups");
 			groups.replaceChildren();
 			Object.entries(record.groups).forEach(function(entry) {
+				const collapsed = entry[0] === '.zbx_jsvalue(_('Complete log')).';
 				const section = document.createElement("section");
 				section.className = "fgt-log-section";
 				const toggle = document.createElement("button");
 				toggle.type = "button";
 				toggle.className = "fgt-log-group-toggle";
-				toggle.setAttribute("aria-expanded", "true");
+				toggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
 				const icon = document.createElement("span");
 				icon.className = "fgt-log-group-icon";
-				icon.textContent = "−";
+				icon.textContent = collapsed ? "+" : "−";
 				const title = document.createElement("span");
 				title.textContent = entry[0];
 				toggle.append(icon, title);
 				const content = document.createElement("div");
 				content.className = "fgt-log-group-body";
+				content.hidden = collapsed;
 				fillPairs(content, entry[1]);
 				toggle.addEventListener("click", function() {
 					const expanded = toggle.getAttribute("aria-expanded") === "true";
