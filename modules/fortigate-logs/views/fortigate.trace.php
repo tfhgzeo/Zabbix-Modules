@@ -9,12 +9,13 @@ $page->addItem((new CLink(_('Back to Traffic Logs'), $back_url))->addClass('btn-
 
 $trace = $data['trace'];
 $intervals = [];
-foreach ($trace as $entry) {
-	$fields = $entry['fields'];
+
+foreach ($trace as $index => $entry) {
 	$timestamp = (int) $entry['timestamp'];
-	$duration = max(0, (int) ($fields['duration'] ?? 0));
-	$end = $timestamp;
-	$start = $duration > 0 ? $end - $duration : $timestamp;
+	$start = $timestamp;
+	$next_timestamp = isset($trace[$index + 1]) ? (int) $trace[$index + 1]['timestamp'] : $timestamp;
+	$end = max($start, $next_timestamp);
+	$duration = $end - $start;
 	$intervals[] = [
 		'entry' => $entry,
 		'start' => $start,
@@ -55,29 +56,52 @@ $page->addItem(new CTag('style', true, <<<'CSS'
 	.fgt-trace-chart { margin-top: 0; max-height: 70vh; overflow: auto; }
 	.fgt-trace-view { margin-top: 14px; }
 	.fgt-trace-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 8px; margin: 12px 0 16px; }
-	.fgt-trace-metric { min-width: 0; padding: 10px 12px; border: 1px solid rgba(128,128,128,.28); border-radius: 4px; background: var(--table-bg-color, var(--body-bg-color, transparent)); }
-	.fgt-trace-metric-label { color: var(--font-alt-color, inherit); font-size: 11px; line-height: 1.4; }
+	.fgt-trace-metric { min-width: 0; padding: 10px 12px; border: 1px solid rgba(128,128,128,.28); border-radius: var(--surface-border-radius, 4px); background: var(--trace-bg-color, inherit); }
+	.fgt-trace-metric-label { color: var(--trace-muted-color, inherit); font-size: 11px; line-height: 1.4; }
 	.fgt-trace-metric-value { margin-top: 4px; font-weight: 600; overflow-wrap: anywhere; }
-	.fgt-trace-panel { min-width: 0; overflow: hidden; border: 1px solid rgba(128,128,128,.28); border-radius: 4px; background: var(--body-bg-color, transparent); }
-	.fgt-trace-panel-header { display: flex; min-height: 40px; align-items: center; padding: 8px 12px; border-bottom: 1px solid rgba(128,128,128,.24); font-weight: 600; }
-	.fgt-trace-axis, .fgt-trace-row { display: grid; grid-template-columns: minmax(210px, 30%) minmax(420px, 1fr); min-width: 680px; }
-	.fgt-trace-axis { position: sticky; top: 0; z-index: 1; background: var(--body-bg-color, transparent); border-bottom: 1px solid rgba(128,128,128,.24); }
-	.fgt-trace-axis-label { padding: 8px 10px; color: var(--font-alt-color, inherit); font-size: 11px; }
-	.fgt-trace-axis > .fgt-trace-axis-label:first-child, .fgt-trace-meta { background: var(--table-bg-color, var(--body-bg-color, transparent)); }
-	.fgt-trace-axis-scale { position: relative; min-height: 36px; }
-	.fgt-trace-row { min-height: 52px; border-bottom: 1px solid rgba(128,128,128,.18); }
-	.fgt-trace-row { cursor: pointer; }
-	.fgt-trace-row:hover, .fgt-trace-row:focus, .fgt-trace-row.is-selected { background: rgba(128,128,128,.12); outline: none; }
-	.fgt-trace-meta { padding: 7px 10px; min-width: 0; }
+	.fgt-trace-panel.trace-view { display: grid; block-size: auto; min-block-size: 0; grid-template-rows: auto 56px minmax(0, 1fr); border: 1px solid var(--trace-border-color, rgba(128,128,128,.28)); border-radius: var(--surface-border-radius, 4px); }
+	.fgt-trace-panel .trace-view-header { min-height: 40px; }
+	.fgt-trace-panel .trace-timeline { position: relative; min-width: 0; overflow: hidden; }
+	.fgt-trace-panel .trace-overview { position: relative; height: 56px; }
+	.fgt-trace-panel .trace-overview-bar { position: absolute; top: 14px; left: var(--trace-span-start); width: max(2px, var(--trace-span-width)); height: 14px; border-radius: 2px; background: var(--trace-span-color, #5794f2); opacity: .8; }
+	.fgt-trace-panel .trace-view-container { max-height: 70vh; overflow: auto; }
+	.fgt-trace-panel .trace-scroll { min-width: 680px; }
+	.fgt-trace-panel .trace-body { display: flex; min-width: 680px; }
+	.fgt-trace-panel .trace-tree { flex: 0 0 30%; min-width: 210px; grid-template-rows: 38px auto; }
+	.fgt-trace-panel .trace-tree-header, .fgt-trace-panel .trace-time-header { min-height: 38px; }
+	.fgt-trace-panel .fgt-trace-tree-rows, .fgt-trace-panel .fgt-trace-waterfall-rows { display: grid; grid-auto-rows: var(--trace-row-block-size, 64px); }
+	.fgt-trace-panel .trace-tree-row { display: flex; flex-direction: column; justify-content: center; min-width: 0; padding: 5px 10px; border-bottom: 1px solid var(--trace-border-color, rgba(128,128,128,.18)); cursor: pointer; }
+	.fgt-trace-panel .trace-tree-row:hover, .fgt-trace-panel .trace-tree-row:focus, .fgt-trace-panel .trace-tree-row.is-selected { background: rgba(128,128,128,.12); outline: none; }
 	.fgt-trace-title { font-weight: 600; overflow-wrap: anywhere; }
-	.fgt-trace-subtitle { margin-top: 3px; color: var(--font-alt-color, inherit); font-size: 11px; overflow-wrap: anywhere; }
-	.fgt-trace-track { position: relative; margin: 0 10px; min-height: 52px; background-image: linear-gradient(to right, transparent calc(25% - 1px), rgba(128,128,128,.18) 25%, transparent calc(25% + 1px), transparent calc(50% - 1px), rgba(128,128,128,.18) 50%, transparent calc(50% + 1px), transparent calc(75% - 1px), rgba(128,128,128,.18) 75%, transparent calc(75% + 1px)); }
-	.fgt-trace-bar { position: absolute; top: 17px; height: 18px; min-width: 4px; border-radius: 3px; background: #5794f2; box-shadow: inset 0 0 0 1px #8ab4f8; }
-	.fgt-trace-bar.is-denied { background: #e02f44; box-shadow: inset 0 0 0 1px #ff7383; }
-	.fgt-trace-bar.is-error { background: #ff9830; box-shadow: inset 0 0 0 1px #ffc266; }
-	.fgt-trace-bar.is-success { background: #56a64b; box-shadow: inset 0 0 0 1px #8bd480; }
-	.fgt-trace-time-label { position: absolute; top: 12px; color: var(--font-alt-color, inherit); font-size: 10px; white-space: nowrap; transform: translateX(-50%); }
-	.fgt-trace-legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 0; color: var(--font-alt-color, inherit); font-size: 11px; }
+	.fgt-trace-subtitle { display: grid; gap: 2px; margin-top: 3px; color: var(--trace-muted-color, inherit); font-size: 11px; line-height: 1.25; overflow-wrap: anywhere; }
+	.fgt-trace-panel .trace-time { grid-template-rows: 38px minmax(0, 1fr); }
+	.fgt-trace-panel .trace-time-header { position: sticky; top: 0; z-index: 2; background: var(--trace-bg-color, inherit); }
+	.fgt-trace-panel .trace-waterfall { position: relative; overflow: hidden; padding: 0 11px; background: var(--trace-bg-color, inherit); }
+	.fgt-trace-panel .trace-waterfall-row { position: relative; min-height: var(--trace-row-block-size, 64px); border-bottom: 1px solid var(--trace-border-color, rgba(128,128,128,.18)); cursor: pointer; }
+	.fgt-trace-panel .trace-span-bar { position: absolute; left: var(--trace-span-start); width: max(4px, var(--trace-span-width)); height: 12px; border-radius: 3px; background: var(--trace-span-color, #5794f2); }
+	.fgt-trace-panel .trace-span-bar.is-forward { top: 12px; }
+	.fgt-trace-panel .trace-span-bar.is-reverse { top: 38px; opacity: .72; background-image: repeating-linear-gradient(135deg, transparent 0 5px, rgba(255,255,255,.55) 5px 7px); }
+	.fgt-trace-panel .trace-span-bar.is-failure { --trace-span-color: #e02f44; opacity: 1; }
+	.fgt-trace-panel .trace-overview-bar.is-denied { --trace-span-color: #e02f44; }
+	.fgt-trace-panel .trace-overview-bar.is-error { --trace-span-color: #ff9830; }
+	.fgt-trace-panel .trace-overview-bar.is-success { --trace-span-color: #56a64b; }
+	.fgt-trace-panel .trace-span-bar.is-denied { --trace-span-color: #e02f44; }
+	.fgt-trace-panel .trace-span-bar.is-error { --trace-span-color: #ff9830; }
+	.fgt-trace-panel .trace-span-bar.is-success { --trace-span-color: #56a64b; }
+	.fgt-trace-panel .trace-span-bar.is-reverse.is-failure { --trace-span-color: #e02f44; }
+	.fgt-trace-panel .trace-time-tick { --trace-tick-position: var(--fgt-tick-position); }
+	.fgt-trace-panel .trace-grid-line { --trace-grid-line-position: var(--fgt-tick-position); }
+	.fgt-trace-panel .trace-event-marker { --trace-marker-border-color: #5794f2; --trace-marker-bg-color: var(--trace-bg-color, #2b2b2b); }
+	.fgt-trace-panel .trace-event-marker { position: absolute; left: var(--trace-event-position); width: 10px; height: 10px; border: 2px solid var(--trace-marker-border-color); border-radius: 50%; background: var(--trace-marker-bg-color); }
+	.fgt-trace-panel .trace-event-marker.is-forward { top: 12px; }
+	.fgt-trace-panel .trace-event-marker.is-reverse { top: 38px; }
+	.fgt-trace-panel .trace-event-marker.is-denied { --trace-marker-border-color: #e02f44; }
+	.fgt-trace-panel .trace-event-marker.is-error { --trace-marker-border-color: #ff9830; }
+	.fgt-trace-panel .trace-event-marker.is-success { --trace-marker-border-color: #56a64b; }
+	.fgt-trace-panel .trace-event-marker.is-failure { --trace-marker-border-color: #e02f44; }
+	.fgt-trace-panel .trace-time-tick > span { top: 4px; }
+	.fgt-trace-panel .trace-waterfall-row:hover, .fgt-trace-panel .trace-waterfall-row:focus, .fgt-trace-panel .trace-waterfall-row.is-selected { background: rgba(128,128,128,.12); outline: none; }
+	.fgt-trace-legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 0; color: var(--trace-muted-color, inherit); font-size: 11px; }
 	.fgt-trace-legend-denied::before, .fgt-trace-legend-success::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 2px; }
 	.fgt-trace-legend-denied::before { background: #e02f44; }
 	.fgt-trace-legend-success::before { background: #56a64b; }
@@ -145,18 +169,27 @@ $details_panel = (new CDiv())
 		->addItem((new CDiv())->setId('fgt-trace-groups')->addClass('fgt-log-groups')));
 $page->addItem($details_panel);
 
-$chart = (new CDiv())->addClass('fgt-trace-chart');
-$axis = (new CDiv())->addClass('fgt-trace-axis');
-$axis->addItem((new CDiv(_('Event / endpoints')))->addClass('fgt-trace-axis-label'));
-$track_header = (new CDiv())->addClass('fgt-trace-axis-label')->addClass('fgt-trace-axis-scale');
+$chart = (new CDiv())->addClass('trace-view-container');
+$scroll = (new CDiv())->addClass('trace-scroll');
+$body = (new CDiv())->addClass('trace-body');
+$tree = (new CDiv())->addClass('trace-tree');
+$tree->addItem((new CDiv(_('Event / endpoints')))->addClass('trace-tree-header'));
+$tree_rows = (new CDiv())->addClass('fgt-trace-tree-rows');
+$time_panel = (new CDiv())->addClass('trace-time');
+$track_header = (new CDiv())->addClass('trace-time-header');
 foreach ([0, 25, 50, 75, 100] as $percent) {
-	$time = $range_start + (int) round($range * $percent / 100);
-	$track_header->addItem((new CTag('span', true, zbx_date2str('H:i:s', $time)))
-		->addClass('fgt-trace-time-label')
-		->setAttribute('style', 'left: '.$percent.'%;'));
+	$tick_time = $range_start + (int) round($range * $percent / 100);
+	$track_header->addItem((new CDiv(new CTag('span', true, zbx_date2str('H:i:s', $tick_time))))
+		->addClass('trace-time-tick')
+		->setAttribute('style', '--fgt-tick-position: '.$percent.'%;'));
 }
-$axis->addItem($track_header);
-$chart->addItem($axis);
+$waterfall = (new CDiv())->addClass('trace-waterfall');
+foreach ([0, 25, 50, 75, 100] as $percent) {
+	$waterfall->addItem((new CDiv())->addClass('trace-grid-line')
+		->setAttribute('style', '--fgt-tick-position: '.$percent.'%;'));
+}
+$waterfall_rows = (new CDiv())->addClass('fgt-trace-waterfall-rows');
+$overview = (new CDiv())->addClass('trace-overview');
 
 foreach ($intervals as $index => $interval) {
 	$fields = $interval['entry']['fields'];
@@ -168,6 +201,20 @@ foreach ($intervals as $index => $interval) {
 	$source = trim(($fields['srcip'] ?? '').(isset($fields['srcport']) ? ':'.$fields['srcport'] : ''), ':');
 	$destination = trim(($fields['dstip'] ?? '').(isset($fields['dstport']) ? ':'.$fields['dstport'] : ''), ':');
 	$endpoints = trim($source.' → '.$destination, ' →');
+	$sent_bytes = max(0, (int) ($fields['sentbyte'] ?? 0));
+	$received_bytes = max(0, (int) ($fields['rcvdbyte'] ?? 0));
+	$protocol = strtolower((string) ($fields['proto'] ?? ''));
+	$service_name = strtolower((string) ($fields['service'] ?? ''));
+	$destination_port = (int) ($fields['dstport'] ?? 0);
+	$is_tcp = in_array($protocol, ['6', 'tcp'], true);
+	$udp_response_services = ['dns', 'ntp', 'snmp', 'dhcp', 'radius', 'quic', 'sip'];
+	$udp_response_ports = [53, 67, 68, 123, 161, 1812, 1813, 443, 5060, 5061];
+	$expects_response = $is_tcp || (
+		in_array($protocol, ['17', 'udp'], true)
+		&& (in_array($service_name, $udp_response_services, true)
+			|| in_array($destination_port, $udp_response_ports, true))
+	);
+	$response_missing = $expects_response && $sent_bytes > 0 && $received_bytes === 0;
 	$action = strtolower((string) ($fields['action'] ?? 'event'));
 	$bar_class = str_contains($action, 'deny') || str_contains($action, 'block') ? 'is-denied'
 		: (str_contains($action, 'error') || str_contains($action, 'fail') ? 'is-error'
@@ -178,24 +225,71 @@ foreach ($intervals as $index => $interval) {
 		.($interval['duration'] > 0 ? ' ('.$interval['duration'].' s)' : '');
 	$meta = (new CDiv())
 		->addItem((new CDiv($event_title))->addClass('fgt-trace-title'))
-		->addItem((new CDiv(($endpoints !== '' ? $endpoints : '—').($service !== '' ? ' · '.$service : '')))
-			->addClass('fgt-trace-subtitle'))
-		->addClass('fgt-trace-meta');
-	$track = (new CDiv())->addClass('fgt-trace-track');
-	$track->addItem((new CDiv())
-		->addClass('fgt-trace-bar'.($bar_class !== '' ? ' '.$bar_class : ''))
-		->setAttribute('style', 'left: '.$start_percent.'%; width: '.$width_percent.'%;')
-		->setAttribute('title', $tooltip)
-		->setAttribute('aria-label', $tooltip));
-	$chart->addItem((new CDiv())
-		->addClass('fgt-trace-row')
+		->addItem((new CDiv([
+			(new CDiv(_('Forward').': '.($endpoints !== '' ? $endpoints : '—')
+				.($sent_bytes > 0 ? ' · '.number_format($sent_bytes, 0, '.', ',').' bytes' : ''))),
+			...($received_bytes > 0
+				? [(new CDiv(_('Return').': '.($destination !== '' ? $destination.' → '.$source : '—')
+					.' · '.number_format($received_bytes, 0, '.', ',').' bytes'))]
+				: ($response_missing ? [(new CDiv(_('Return').': no response'))] : []))
+		]))->addClass('fgt-trace-subtitle'));
+	$tree_rows->addItem((new CDiv($meta))
+		->addClass('trace-tree-row fgt-trace-row')
 		->setAttribute('data-trace-index', (string) $index)
 		->setAttribute('role', 'button')
 		->setAttribute('tabindex', '0')
-		->setAttribute('aria-label', _('Open log details'))
-		->addItem($meta)
-		->addItem($track));
+		->setAttribute('aria-label', _('Open log details')));
+
+	$waterfall_row = (new CDiv())
+		->addClass('trace-waterfall-row fgt-trace-row')
+		->setAttribute('data-trace-index', (string) $index)
+		->setAttribute('role', 'button')
+		->setAttribute('tabindex', '0')
+		->setAttribute('aria-label', _('Open log details'));
+	if ($interval['duration'] > 0) {
+		$bar_style = '--trace-span-start: '.$start_percent.'%; --trace-span-width: '.$width_percent.'%;';
+		$waterfall_row->addItem((new CDiv())
+			->addClass('trace-span-bar is-forward'.($bar_class !== '' ? ' '.$bar_class : ''))
+			->setAttribute('style', $bar_style)
+			->setAttribute('title', _('Forward').': '.$source.' → '.$destination.' · '.number_format($sent_bytes, 0, '.', ',').' bytes; '.$tooltip)
+			->setAttribute('aria-label', _('Forward traffic')));
+		if ($received_bytes > 0 || $response_missing) {
+			$waterfall_row->addItem((new CDiv())
+				->addClass('trace-span-bar is-reverse'.($response_missing ? ' is-failure' : '')
+					.($bar_class !== '' ? ' '.$bar_class : ''))
+				->setAttribute('style', $bar_style)
+				->setAttribute('title', _('Return').': '.$destination.' → '.$source
+					.($response_missing ? ' · no response detected' : ' · '.number_format($received_bytes, 0, '.', ',').' bytes')
+					.'; '.$tooltip)
+				->setAttribute('aria-label', $response_missing ? _('Expected response missing') : _('Return traffic')));
+		}
+		$overview->addItem((new CDiv())
+			->addClass('trace-overview-bar'.($bar_class !== '' ? ' '.$bar_class : ''))
+			->setAttribute('style', '--trace-span-start: '.$start_percent.'%; --trace-span-width: '.$width_percent.'%;')
+			->setAttribute('title', $tooltip));
+	}
+	else {
+		$waterfall_row->addItem((new CDiv())
+			->addClass('trace-event-marker is-forward'.($bar_class !== '' ? ' '.$bar_class : ''))
+			->setAttribute('style', '--trace-event-position: '.$start_percent.'%;')
+			->setAttribute('title', $tooltip)
+			->setAttribute('aria-label', $tooltip));
+		if ($response_missing) {
+			$waterfall_row->addItem((new CDiv())
+				->addClass('trace-event-marker is-reverse is-failure')
+				->setAttribute('style', '--trace-event-position: '.$start_percent.'%;')
+				->setAttribute('title', _('No response detected for a request/response service'))
+				->setAttribute('aria-label', _('Expected response missing')));
+		}
+	}
+	$waterfall_rows->addItem($waterfall_row);
 }
+
+$tree->addItem($tree_rows);
+$time_panel->addItem($track_header)->addItem($waterfall->addItem($waterfall_rows));
+$body->addItem($tree)->addItem($time_panel);
+$scroll->addItem($body);
+$chart->addItem($scroll);
 
 if (!$trace) {
 	$page->addItem((new CWarning(_('No traffic logs found for this FortiGate session.')))->addClass('fgt-trace-empty'));
@@ -206,11 +300,14 @@ else {
 		(new CTag('span', true, _('Denied / failed')))->addClass('fgt-trace-legend-denied'),
 		(new CTag('span', true, _('Accepted / closed')))->addClass('fgt-trace-legend-success')
 	]))->addClass('fgt-trace-legend'));
+	$trace_id = _('Trace ID: ').$data['serial'].' / '.($data['vdom'] !== '' ? $data['vdom'].' / ' : '').$data['sessionid'];
 	$trace_panel = (new CDiv([
-		(new CDiv(_('Trace ID: ').$data['serial'].' / '.($data['vdom'] !== '' ? $data['vdom'].' / ' : '').$data['sessionid']))
-			->addClass('fgt-trace-panel-header'),
+		(new CDiv([
+			(new CDiv((new CDiv($trace_id))->addClass('trace-id')))->addClass('trace-view-header-info')
+		]))->addClass('trace-view-header'),
+		(new CDiv($overview))->addClass('trace-timeline'),
 		$chart
-	]))->addClass('fgt-trace-panel');
+	]))->addClass('trace-view')->addClass('fgt-trace-panel');
 	$page->addItem((new CDiv($trace_panel))->addClass('fgt-trace-view'));
 }
 
@@ -269,21 +366,26 @@ $trace_details_js = '(function() {
 		overlay.hidden = false;
 		closeButton.focus();
 	};
+	const selectRecord = function(row) {
+		workspace.querySelectorAll(".fgt-trace-row.is-selected").forEach(function(selected) {
+			selected.classList.remove("is-selected");
+		});
+		workspace.querySelectorAll(".fgt-trace-row[data-trace-index=\"" + row.dataset.traceIndex + "\"]").forEach(function(matchingRow) {
+			matchingRow.classList.add("is-selected");
+		});
+		openRecord(row.dataset.traceIndex);
+	};
 	workspace.addEventListener("click", function(event) {
 		const row = event.target.closest(".fgt-trace-row");
 		if (row) {
-			workspace.querySelectorAll(".is-selected").forEach(function(selected) { selected.classList.remove("is-selected"); });
-			row.classList.add("is-selected");
-			openRecord(row.dataset.traceIndex);
+			selectRecord(row);
 		}
 	});
 	workspace.addEventListener("keydown", function(event) {
 		const row = event.target.closest(".fgt-trace-row");
 		if (row && (event.key === "Enter" || event.key === " ")) {
 			event.preventDefault();
-			workspace.querySelectorAll(".is-selected").forEach(function(selected) { selected.classList.remove("is-selected"); });
-			row.classList.add("is-selected");
-			openRecord(row.dataset.traceIndex);
+			selectRecord(row);
 		}
 	});
 	const close = function() { overlay.hidden = true; };
