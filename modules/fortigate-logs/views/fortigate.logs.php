@@ -12,14 +12,14 @@ $has_traffic_filters = $is_traffic || $is_webfilter;
 $action_name = $data['action_name'] ?? ($is_system ? 'fortigate.system' : ($is_webfilter ? 'fortigate.webfilter' : 'fortigate.traffic'));
 
 $severity_options = [
-	['label' => _('Emergency'), 'value' => 'emergency'],
-	['label' => _('Alert'), 'value' => 'alert'],
-	['label' => _('Critical'), 'value' => 'critical'],
-	['label' => _('Error'), 'value' => 'error'],
-	['label' => _('Warning'), 'value' => 'warning'],
-	['label' => _('Notification'), 'value' => 'notification'],
-	['label' => _('Information'), 'value' => 'information'],
-	['label' => _('Debug'), 'value' => 'debug'],
+	['label' => \Modules\FortigateLogs\Translator::text('Emergency'), 'value' => 'emergency'],
+	['label' => \Modules\FortigateLogs\Translator::text('Alert'), 'value' => 'alert'],
+	['label' => \Modules\FortigateLogs\Translator::text('Critical'), 'value' => 'critical'],
+	['label' => \Modules\FortigateLogs\Translator::text('Error'), 'value' => 'error'],
+	['label' => \Modules\FortigateLogs\Translator::text('Warning'), 'value' => 'warning'],
+	['label' => \Modules\FortigateLogs\Translator::text('Notification'), 'value' => 'notification'],
+	['label' => \Modules\FortigateLogs\Translator::text('Information'), 'value' => 'information'],
+	['label' => \Modules\FortigateLogs\Translator::text('Debug'), 'value' => 'debug'],
 ];
 $severity_options = array_map(static function(array $option): array {
 	$option['label'] = preg_replace('/\s*\(\d+\)$/', '', $option['label']);
@@ -29,7 +29,7 @@ $severity_options = array_map(static function(array $option): array {
 $filter_left = (new CFormGrid())
 	->addClass(CFormGrid::ZBX_STYLE_FORM_GRID_LABEL_WIDTH_TRUE)
 	->addItem([
-		new CLabel(_('Host groups'), 'groupids__ms'),
+		new CLabel(\Modules\FortigateLogs\Translator::text('Host groups'), 'groupids__ms'),
 		new CFormField((new CMultiSelect([
 			'name' => 'groupids[]',
 			'object_name' => 'hostGroup',
@@ -47,7 +47,7 @@ $filter_left = (new CFormGrid())
 		]))->setWidth(ZBX_TEXTAREA_FILTER_SMALL_WIDTH))
 	])
 	->addItem([
-		new CLabel(_('Host'), 'hostids__ms'),
+		new CLabel(\Modules\FortigateLogs\Translator::text('Host'), 'hostids__ms'),
 		new CFormField((new CMultiSelect([
 			'name' => 'hostids[]',
 			'object_name' => 'hosts',
@@ -66,28 +66,28 @@ $filter_left = (new CFormGrid())
 	;
 if ($has_traffic_filters) {
 	$filter_left
-		->addItem([new CLabel(_('Service'), 'service'), new CFormField(new CTextBox('service', $data['service'], false, 64))])
-		->addItem([new CLabel(_('Destination'), 'destination'), new CFormField((new CTextBox('destination', $data['destination'], false, 64))
-			->setAttribute('placeholder', _('IP address or port')))]);
+		->addItem([new CLabel(\Modules\FortigateLogs\Translator::text('Service'), 'service'), new CFormField(new CTextBox('service', $data['service'], false, 64))])
+		->addItem([new CLabel(\Modules\FortigateLogs\Translator::text('Destination'), 'destination'), new CFormField((new CTextBox('destination', $data['destination'], false, 64))
+			->setAttribute('placeholder', \Modules\FortigateLogs\Translator::text('IP address or port')))]);
 }
 
 $filter_right = (new CFormGrid())
 	->addClass(CFormGrid::ZBX_STYLE_FORM_GRID_LABEL_WIDTH_TRUE);
 if ($is_system || $is_webfilter) {
 	$filter_right->addItem([
-		new CLabel($is_webfilter ? _('Event type / category') : _('Event'), 'event'),
+		new CLabel($is_webfilter ? \Modules\FortigateLogs\Translator::text('Event type / category') : \Modules\FortigateLogs\Translator::text('Event'), 'event'),
 		new CFormField(new CTextBox('event', $data['event'], false, 128))
 	]);
 }
 else {
 	$filter_right->addItem([
-		new CLabel(_('Source'), 'source'),
+		new CLabel(\Modules\FortigateLogs\Translator::text('Source'), 'source'),
 		new CFormField((new CTextBox('source', $data['source'], false, 64))
-			->setAttribute('placeholder', _('IP address or port')))
+			->setAttribute('placeholder', \Modules\FortigateLogs\Translator::text('IP address or port')))
 	]);
 }
 $filter_right->addItem([
-		new CLabel(_('Severity'), 'severity'),
+		new CLabel(\Modules\FortigateLogs\Translator::text('Severity'), 'severity'),
 		new CFormField((new CCheckBoxList('severity'))
 			->setOptions($severity_options)
 			->setChecked($data['severity'])
@@ -99,12 +99,12 @@ $filter_right->addItem([
 	;
 if ($has_traffic_filters) {
 	$filter_right->addItem([
-		new CLabel(_('Action'), 'log_action'),
+		new CLabel(\Modules\FortigateLogs\Translator::text('Action'), 'log_action'),
 		new CFormField(new CTextBox('log_action', $data['action'], false, 64))
 	]);
 }
 $filter_right->addItem([
-		new CLabel(_('Contains'), 'search'),
+		new CLabel(\Modules\FortigateLogs\Translator::text('Contains'), 'search'),
 		new CFormField(new CTextBox('search', $data['search'], false, 200))
 	]);
 
@@ -117,23 +117,23 @@ $filter = (new CFilter())
 	->setProfile($data['timeline']['profileIdx'], $data['timeline']['profileIdx2'])
 	->setActiveTab($data['active_tab'])
 	->addTimeSelector($data['timeline']['from'], $data['timeline']['to'], ZBX_DATE_TIME)
-	->addFilterTab(_('Filter'), [$filter_fields])
+	->addFilterTab(\Modules\FortigateLogs\Translator::text('Filter'), [$filter_fields])
 	->addVar('action', $action_name);
 
 $table_headers = $is_system ? [
-		_('Time'), _('FortiGate host'), _('FortiGate serial'), _('Severity'), _('Event'), _('Message'), _('Event details')
+		\Modules\FortigateLogs\Translator::text('Time'), \Modules\FortigateLogs\Translator::text('FortiGate host'), \Modules\FortigateLogs\Translator::text('FortiGate serial'), \Modules\FortigateLogs\Translator::text('Severity'), \Modules\FortigateLogs\Translator::text('Event'), \Modules\FortigateLogs\Translator::text('Message'), \Modules\FortigateLogs\Translator::text('Event details')
 	] : ($is_webfilter ? [
-		_('Time'), _('FortiGate host'), _('FortiGate serial'), _('Severity'), _('Event type / category'), _('Action / result'),
-		_('Source'), _('Destination / URL'), _('Service'), _('Event details')
+		\Modules\FortigateLogs\Translator::text('Time'), \Modules\FortigateLogs\Translator::text('FortiGate host'), \Modules\FortigateLogs\Translator::text('FortiGate serial'), \Modules\FortigateLogs\Translator::text('Severity'), \Modules\FortigateLogs\Translator::text('Event type / category'), \Modules\FortigateLogs\Translator::text('Action / result'),
+		\Modules\FortigateLogs\Translator::text('Source'), \Modules\FortigateLogs\Translator::text('Destination / URL'), \Modules\FortigateLogs\Translator::text('Service'), \Modules\FortigateLogs\Translator::text('Event details')
 	] : [
-		_('Time'), _('FortiGate host'), _('FortiGate serial'), _('Severity'), _('Type / subtype'), _('Action / event'),
-		_('Source / interface'), _('Destination'), _('Service'), _('Event details')
+		\Modules\FortigateLogs\Translator::text('Time'), \Modules\FortigateLogs\Translator::text('FortiGate host'), \Modules\FortigateLogs\Translator::text('FortiGate serial'), \Modules\FortigateLogs\Translator::text('Severity'), \Modules\FortigateLogs\Translator::text('Type / subtype'), \Modules\FortigateLogs\Translator::text('Action / event'),
+		\Modules\FortigateLogs\Translator::text('Source / interface'), \Modules\FortigateLogs\Translator::text('Destination'), \Modules\FortigateLogs\Translator::text('Service'), \Modules\FortigateLogs\Translator::text('Event details')
 	]);
 $column_keys = $is_system
 	? ['time', 'host', 'serial', 'severity', 'event', 'message', 'details']
 	: ['time', 'host', 'serial', 'severity', 'type', 'action', 'source', 'destination', 'service', 'details'];
-$empty_message = $is_system ? _('No FortiGate system logs found for this period.')
-	: ($is_webfilter ? _('No FortiGate Web Filter logs found for this period.') : _('No FortiGate traffic logs found for this period.'));
+$empty_message = $is_system ? \Modules\FortigateLogs\Translator::text('No FortiGate system logs found for this period.')
+	: ($is_webfilter ? \Modules\FortigateLogs\Translator::text('No FortiGate Web Filter logs found for this period.') : \Modules\FortigateLogs\Translator::text('No FortiGate traffic logs found for this period.'));
 $table = (new CTableInfo($empty_message))
 	->setId('fgt-logs-table')
 	->setHeader($table_headers);
@@ -204,101 +204,101 @@ foreach ($page_logs as $log_index => $log) {
 		$event_message = '';
 	}
 	$groups = $is_system ? [
-		_('General') => [
-			_('Absolute Date/Time') => $time,
-			_('Device') => $fields['devname'] ?? '',
-			_('Serial Number') => $fields['devid'] ?? '',
-			_('VDOM') => $fields['vd'] ?? '',
-			_('Log Description') => $fields['logdesc'] ?? ''
+		\Modules\FortigateLogs\Translator::text('General') => [
+			\Modules\FortigateLogs\Translator::text('Absolute Date/Time') => $time,
+			\Modules\FortigateLogs\Translator::text('Device') => $fields['devname'] ?? '',
+			\Modules\FortigateLogs\Translator::text('Serial Number') => $fields['devid'] ?? '',
+			\Modules\FortigateLogs\Translator::text('VDOM') => $fields['vd'] ?? '',
+			\Modules\FortigateLogs\Translator::text('Log Description') => $fields['logdesc'] ?? ''
 		],
-		_('Source') => [
-			_('Interface') => $fields['interface'] ?? '',
-			_('User') => $fields['user'] ?? ''
+		\Modules\FortigateLogs\Translator::text('Source') => [
+			\Modules\FortigateLogs\Translator::text('Interface') => $fields['interface'] ?? '',
+			\Modules\FortigateLogs\Translator::text('User') => $fields['user'] ?? ''
 		],
-		_('Action') => [
-			_('Action') => $fields['action'] ?? ''
+		\Modules\FortigateLogs\Translator::text('Action') => [
+			\Modules\FortigateLogs\Translator::text('Action') => $fields['action'] ?? ''
 		],
-		_('Security') => [
-			_('Level') => $severity
+		\Modules\FortigateLogs\Translator::text('Security') => [
+			\Modules\FortigateLogs\Translator::text('Level') => $severity
 		],
-		_('Event') => [
-			_('Config Path') => $fields['cfgpath'] ?? '',
-			_('Config Object') => $fields['cfgobj'] ?? '',
-			_('Config Attributes') => $fields['cfgattr'] ?? '',
-			_('Total') => $fields['total'] ?? '',
-			_('Used') => $fields['used'] ?? '',
-			_('Message') => $event_message,
-			_('Reason') => $fields['reason'] ?? ''
+		\Modules\FortigateLogs\Translator::text('Event') => [
+			\Modules\FortigateLogs\Translator::text('Config Path') => $fields['cfgpath'] ?? '',
+			\Modules\FortigateLogs\Translator::text('Config Object') => $fields['cfgobj'] ?? '',
+			\Modules\FortigateLogs\Translator::text('Config Attributes') => $fields['cfgattr'] ?? '',
+			\Modules\FortigateLogs\Translator::text('Total') => $fields['total'] ?? '',
+			\Modules\FortigateLogs\Translator::text('Used') => $fields['used'] ?? '',
+			\Modules\FortigateLogs\Translator::text('Message') => $event_message,
+			\Modules\FortigateLogs\Translator::text('Reason') => $fields['reason'] ?? ''
 		],
-		_('Other') => [
-			_('Log ID') => $fields['logid'] ?? '',
-			_('Type') => $fields['type'] ?? '',
-			_('Sub Type') => $fields['subtype'] ?? '',
-			_('Timezone') => $fields['tz'] ?? '',
-			_('Syslog priority') => $fields['syslog.priority'] ?? ''
+		\Modules\FortigateLogs\Translator::text('Other') => [
+			\Modules\FortigateLogs\Translator::text('Log ID') => $fields['logid'] ?? '',
+			\Modules\FortigateLogs\Translator::text('Type') => $fields['type'] ?? '',
+			\Modules\FortigateLogs\Translator::text('Sub Type') => $fields['subtype'] ?? '',
+			\Modules\FortigateLogs\Translator::text('Timezone') => $fields['tz'] ?? '',
+			\Modules\FortigateLogs\Translator::text('Syslog priority') => $fields['syslog.priority'] ?? ''
 		]
 	] : [
-		_('General') => [
-			_('Absolute Date/Time') => $time,
-			_('Device') => $fields['devname'] ?? '',
-			_('Serial Number') => $fields['devid'] ?? '',
-			_('VDOM') => $fields['vd'] ?? '',
-			_('Log Description') => $type
+		\Modules\FortigateLogs\Translator::text('General') => [
+			\Modules\FortigateLogs\Translator::text('Absolute Date/Time') => $time,
+			\Modules\FortigateLogs\Translator::text('Device') => $fields['devname'] ?? '',
+			\Modules\FortigateLogs\Translator::text('Serial Number') => $fields['devid'] ?? '',
+			\Modules\FortigateLogs\Translator::text('VDOM') => $fields['vd'] ?? '',
+			\Modules\FortigateLogs\Translator::text('Log Description') => $type
 		],
-		_('Source') => [
-			_('User') => $fields['user'] ?? '',
-			_('Source IP') => $fields['srcip'] ?? '',
-			_('Source Port') => $fields['srcport'] ?? '',
-			_('Source Interface') => $fields['srcintf'] ?? '',
-			_('Source Country') => $fields['srccountry'] ?? ''
+		\Modules\FortigateLogs\Translator::text('Source') => [
+			\Modules\FortigateLogs\Translator::text('User') => $fields['user'] ?? '',
+			\Modules\FortigateLogs\Translator::text('Source IP') => $fields['srcip'] ?? '',
+			\Modules\FortigateLogs\Translator::text('Source Port') => $fields['srcport'] ?? '',
+			\Modules\FortigateLogs\Translator::text('Source Interface') => $fields['srcintf'] ?? '',
+			\Modules\FortigateLogs\Translator::text('Source Country') => $fields['srccountry'] ?? ''
 		],
-		_('Action') => [
-			_('Action') => $fields['action'] ?? '',
-			_('Service') => $fields['service'] ?? '',
-			_('Policy') => $fields['policyname'] ?? '',
-			_('Policy ID') => $fields['policyid'] ?? ''
+		\Modules\FortigateLogs\Translator::text('Action') => [
+			\Modules\FortigateLogs\Translator::text('Action') => $fields['action'] ?? '',
+			\Modules\FortigateLogs\Translator::text('Service') => $fields['service'] ?? '',
+			\Modules\FortigateLogs\Translator::text('Policy') => $fields['policyname'] ?? '',
+			\Modules\FortigateLogs\Translator::text('Policy ID') => $fields['policyid'] ?? ''
 		],
-		_('Security') => [
-			_('Level') => $severity,
-			_('Application') => $fields['app'] ?? '',
-			_('Application Category') => $fields['appcat'] ?? '',
-			_('Web Filter Category') => $fields['catdesc'] ?? $fields['cat'] ?? '',
-			_('Web Filter Profile') => $fields['profile'] ?? ''
+		\Modules\FortigateLogs\Translator::text('Security') => [
+			\Modules\FortigateLogs\Translator::text('Level') => $severity,
+			\Modules\FortigateLogs\Translator::text('Application') => $fields['app'] ?? '',
+			\Modules\FortigateLogs\Translator::text('Application Category') => $fields['appcat'] ?? '',
+			\Modules\FortigateLogs\Translator::text('Web Filter Category') => $fields['catdesc'] ?? $fields['cat'] ?? '',
+			\Modules\FortigateLogs\Translator::text('Web Filter Profile') => $fields['profile'] ?? ''
 		],
-		_('Event') => [
-			_('Destination IP / Host') => $fields['dstip'] ?? $fields['hostname'] ?? $fields['url'] ?? '',
-			_('Destination Port') => $fields['dstport'] ?? '',
-			_('URL') => $fields['url'] ?? '',
-			_('HTTP Method') => $fields['httpmethod'] ?? '',
-			_('Request Type') => $fields['reqtype'] ?? '',
-			_('Direction') => $fields['direction'] ?? '',
-			_('Event Type') => $fields['eventtype'] ?? '',
-			_('Web Filter Error') => $fields['error'] ?? '',
-			_('User Agent') => $fields['agent'] ?? '',
-			_('Destination Interface') => $fields['dstintf'] ?? '',
-			_('Destination Country') => $fields['dstcountry'] ?? '',
-			_('Protocol') => $fields['proto'] ?? '',
-			_('Duration') => $fields['duration'] ?? '',
-			_('Bytes sent') => $fields['sentbyte'] ?? '',
-			_('Bytes received') => $fields['rcvdbyte'] ?? '',
-			_('Packets sent') => $fields['sentpkt'] ?? '',
-			_('Packets received') => $fields['rcvdpkt'] ?? '',
-			_('Session ID') => $fields['sessionid'] ?? ''
+		\Modules\FortigateLogs\Translator::text('Event') => [
+			\Modules\FortigateLogs\Translator::text('Destination IP / Host') => $fields['dstip'] ?? $fields['hostname'] ?? $fields['url'] ?? '',
+			\Modules\FortigateLogs\Translator::text('Destination Port') => $fields['dstport'] ?? '',
+			\Modules\FortigateLogs\Translator::text('URL') => $fields['url'] ?? '',
+			\Modules\FortigateLogs\Translator::text('HTTP Method') => $fields['httpmethod'] ?? '',
+			\Modules\FortigateLogs\Translator::text('Request Type') => $fields['reqtype'] ?? '',
+			\Modules\FortigateLogs\Translator::text('Direction') => $fields['direction'] ?? '',
+			\Modules\FortigateLogs\Translator::text('Event Type') => $fields['eventtype'] ?? '',
+			\Modules\FortigateLogs\Translator::text('Web Filter Error') => $fields['error'] ?? '',
+			\Modules\FortigateLogs\Translator::text('User Agent') => $fields['agent'] ?? '',
+			\Modules\FortigateLogs\Translator::text('Destination Interface') => $fields['dstintf'] ?? '',
+			\Modules\FortigateLogs\Translator::text('Destination Country') => $fields['dstcountry'] ?? '',
+			\Modules\FortigateLogs\Translator::text('Protocol') => $fields['proto'] ?? '',
+			\Modules\FortigateLogs\Translator::text('Duration') => $fields['duration'] ?? '',
+			\Modules\FortigateLogs\Translator::text('Bytes sent') => $fields['sentbyte'] ?? '',
+			\Modules\FortigateLogs\Translator::text('Bytes received') => $fields['rcvdbyte'] ?? '',
+			\Modules\FortigateLogs\Translator::text('Packets sent') => $fields['sentpkt'] ?? '',
+			\Modules\FortigateLogs\Translator::text('Packets received') => $fields['rcvdpkt'] ?? '',
+			\Modules\FortigateLogs\Translator::text('Session ID') => $fields['sessionid'] ?? ''
 		],
-		_('Other') => [
-			_('Log ID') => $fields['logid'] ?? '',
-			_('Type') => $fields['type'] ?? '',
-			_('Sub Type') => $fields['subtype'] ?? '',
-			_('Timezone') => $fields['tz'] ?? '',
-			_('NAT') => $fields['trandisp'] ?? '',
-			_('Translated IP') => $fields['transip'] ?? '',
-			_('SD-WAN Rule') => $fields['vwlname'] ?? '',
-			_('Syslog priority') => $fields['syslog.priority'] ?? ''
+		\Modules\FortigateLogs\Translator::text('Other') => [
+			\Modules\FortigateLogs\Translator::text('Log ID') => $fields['logid'] ?? '',
+			\Modules\FortigateLogs\Translator::text('Type') => $fields['type'] ?? '',
+			\Modules\FortigateLogs\Translator::text('Sub Type') => $fields['subtype'] ?? '',
+			\Modules\FortigateLogs\Translator::text('Timezone') => $fields['tz'] ?? '',
+			\Modules\FortigateLogs\Translator::text('NAT') => $fields['trandisp'] ?? '',
+			\Modules\FortigateLogs\Translator::text('Translated IP') => $fields['transip'] ?? '',
+			\Modules\FortigateLogs\Translator::text('SD-WAN Rule') => $fields['vwlname'] ?? '',
+			\Modules\FortigateLogs\Translator::text('Syslog priority') => $fields['syslog.priority'] ?? ''
 		]
 	];
 	$raw_log = (string) ($log['body'] ?? '');
 	if ($raw_log !== '') {
-		$groups[_('Complete log')] = [_('Raw log') => $raw_log];
+		$groups[\Modules\FortigateLogs\Translator::text('Complete log')] = [\Modules\FortigateLogs\Translator::text('Raw log') => $raw_log];
 	}
 	foreach ($groups as $group_name => &$group_fields) {
 		$group_fields = array_filter($group_fields, static fn($value) => $value !== '');
@@ -338,7 +338,7 @@ foreach ($page_logs as $log_index => $log) {
 		&& (strtolower(trim((string) ($fields['level'] ?? ''))) === 'error'
 			|| ($log['severity_category'] ?? '') === 'error'));
 	$action_display = $is_block_action
-		? (new CTag('span', true, _('Block')))->addClass('fgt-action-badge')->addClass('fgt-action-badge-block')
+		? (new CTag('span', true, \Modules\FortigateLogs\Translator::text('Block')))->addClass('fgt-action-badge')->addClass('fgt-action-badge-block')
 		: ($action !== '' ? $action : '—');
 	$service = $fields['service'] ?? $fields['app'] ?? $fields['catdesc'] ?? '';
 	$event_details = $fields['logdesc'] ?? '';
@@ -371,7 +371,7 @@ foreach ($page_logs as $log_index => $log) {
 			->setMenuPopup(CMenuPopupHelper::getHost($host['hostid']));
 	}
 	if (!$fortigate_host) {
-		$fortigate_host = $fortigate_serial !== '' ? _('Not linked') : '';
+		$fortigate_host = $fortigate_serial !== '' ? \Modules\FortigateLogs\Translator::text('Not linked') : '';
 	}
 
 	$row_cells = $is_system ? [
@@ -398,19 +398,19 @@ foreach ($page_logs as $log_index => $log) {
 		->addClass('fgt-log-row')
 		->setAttribute('data-log-index', (string) $log_index)
 		->setAttribute('tabindex', '0')
-		->setAttribute('aria-label', _('Open log details'));
+		->setAttribute('aria-label', \Modules\FortigateLogs\Translator::text('Open log details'));
 	$table->addRow($table_row);
 }
 
-$page_title = $is_system ? _('FortiGate system logs')
-	: ($is_webfilter ? _('FortiGate Web Filter logs') : _('FortiGate traffic logs'));
+$page_title = $is_system ? \Modules\FortigateLogs\Translator::text('FortiGate system logs')
+	: ($is_webfilter ? \Modules\FortigateLogs\Translator::text('FortiGate Web Filter logs') : \Modules\FortigateLogs\Translator::text('FortiGate traffic logs'));
 $page = (new CHtmlPage())->setTitle($page_title);
 $page->addItem((new CDiv($filter))->setId('fortigate_logs'));
 $page->addItem((new CDiv([
 	(new CButtonIcon(ZBX_ICON_COG_FILLED))
 		->setId('fgt-columns-button')
-		->setAttribute('aria-label', _('Customize table columns'))
-		->setAttribute('title', _('Customize table columns')),
+		->setAttribute('aria-label', \Modules\FortigateLogs\Translator::text('Customize table columns'))
+		->setAttribute('title', \Modules\FortigateLogs\Translator::text('Customize table columns')),
 	(new CDiv())->setId('fgt-columns-menu')->addClass('fgt-columns-menu')->addClass('overlay-dialogue')->setAttribute('hidden', 'hidden')
 ]))->addClass('fgt-table-toolbar'));
 
@@ -423,8 +423,8 @@ $details_panel = (new CDiv())
 		->addClass('overlay-dialogue')
 		->addItem((new CDiv([
 			(new CDiv([
-				new CTag('strong', true, _('Log details')),
-				(new CButton('fgt-trace-button', _('Trace this session')))
+				new CTag('strong', true, \Modules\FortigateLogs\Translator::text('Log details')),
+				(new CButton('fgt-trace-button', \Modules\FortigateLogs\Translator::text('Trace this session')))
 					->addClass('button')
 					->setId('fgt-trace-button')
 					->setAttribute('type', 'button')
@@ -432,8 +432,8 @@ $details_panel = (new CDiv())
 			]))->addClass('fgt-log-title-actions'),
 			(new CButtonIcon(ZBX_ICON_CLOSE))
 				->setId('fgt-log-close')
-				->setAttribute('aria-label', _('Close'))
-				->setAttribute('title', _('Close'))
+				->setAttribute('aria-label', \Modules\FortigateLogs\Translator::text('Close'))
+				->setAttribute('title', \Modules\FortigateLogs\Translator::text('Close'))
 		]))->addClass('fgt-log-panel-header')->addClass('overlay-dialogue-header'))
 		->addItem((new CDiv())->setId('fgt-log-groups')->addClass('fgt-log-groups')));
 $page->addItem($details_panel);
@@ -498,10 +498,10 @@ if (!empty($data['error'])) {
 	$page->addItem(new CWarning($data['error']));
 }
 if (!empty($data['host_lookup_error'])) {
-	$page->addItem(new CWarning(_('Could not look up FortiGate hosts. Check host read permissions for this Zabbix user.')));
+	$page->addItem(new CWarning(\Modules\FortigateLogs\Translator::text('Could not look up FortiGate hosts. Check host read permissions for this Zabbix user.')));
 }
 if ($is_traffic) {
-	$page->addItem((new CLink(_('Traffic relationship map'), $relation_map_url))->addClass('button'));
+	$page->addItem((new CLink(\Modules\FortigateLogs\Translator::text('Traffic relationship map'), $relation_map_url))->addClass('button'));
 }
 $page->addItem($table);
 $page->addItem($paging);
@@ -563,7 +563,7 @@ $log_details_js = '(function() {
 			const groups = document.getElementById("fgt-log-groups");
 			groups.replaceChildren();
 			Object.entries(record.groups).forEach(function(entry) {
-				const collapsed = entry[0] === '.zbx_jsvalue(_('Complete log')).';
+				const collapsed = entry[0] === '.zbx_jsvalue(\Modules\FortigateLogs\Translator::text('Complete log')).';
 				const section = document.createElement("section");
 				section.className = "fgt-log-section";
 				const toggle = document.createElement("button");
@@ -647,7 +647,7 @@ $table_layout_js = '(function() {
 	});
 	const toolsHeader = document.createElement("th");
 	toolsHeader.className = "fgt-column-tools";
-	toolsHeader.setAttribute("aria-label", '.zbx_jsvalue(_('Table settings')).');
+	toolsHeader.setAttribute("aria-label", '.zbx_jsvalue(\Modules\FortigateLogs\Translator::text('Table settings')).');
 	head.append(toolsHeader);
 	const toolsCells = rows.map(function(row) {
 		const cell = document.createElement("td");
@@ -716,7 +716,7 @@ $table_layout_js = '(function() {
 		menu.hidden = false;
 		const title = document.createElement("div");
 		title.className = "fgt-columns-title";
-		title.textContent = '.zbx_jsvalue(_('Column list')).';
+		title.textContent = '.zbx_jsvalue(\Modules\FortigateLogs\Translator::text('Column list')).';
 		menu.append(title);
 		state.order.forEach(function(key) {
 			const option = document.createElement("div");
@@ -769,7 +769,7 @@ $table_layout_js = '(function() {
 		const reset = document.createElement("button");
 		reset.type = "button";
 		reset.className = "button fgt-columns-reset";
-		reset.textContent = '.zbx_jsvalue(_('Reset to default')).';
+		reset.textContent = '.zbx_jsvalue(\Modules\FortigateLogs\Translator::text('Reset to default')).';
 		reset.addEventListener("click", function() {
 			state = {order: keys.slice(), hidden: [], widths: {}};
 			applyState();

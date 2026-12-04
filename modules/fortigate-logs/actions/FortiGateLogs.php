@@ -68,7 +68,7 @@ class FortiGateLogs extends CController {
 		}
 		if (!$ret) {
 			$this->setResponse(new CControllerResponseData([
-				'error' => _('Invalid filter values.'),
+				'error' => \Modules\FortigateLogs\Translator::text('Invalid filter values.'),
 				'logs' => [],
 				'log_type' => $this->getSelectedLogType(),
 				'action_name' => $this->getRouteActionName(),
@@ -168,7 +168,7 @@ class FortiGateLogs extends CController {
 		}
 		catch (\Throwable $e) {
 			$logs = [];
-			$error = _('Could not retrieve APM logs. Check the user role permissions and telemetry data source.');
+			$error = \Modules\FortigateLogs\Translator::text('Could not retrieve APM logs. Check the user role permissions and telemetry data source.');
 		}
 		finally {
 			restore_error_handler();
@@ -475,14 +475,14 @@ class FortiGateLogs extends CController {
 
 	private function getSeverityLabel(string $severity_text): string {
 		$labels = [
-			'emergency' => _('Emergency'), 'fatal' => _('Emergency'),
-			'alert' => _('Alert'),
-			'critical' => _('Critical'),
-			'error' => _('Error'),
-			'warn' => _('Warning'), 'warning' => _('Warning'),
-			'notice' => _('Notification'), 'notification' => _('Notification'),
-			'info' => _('Information'), 'informational' => _('Information'), 'information' => _('Information'),
-			'debug' => _('Debug'), 'trace' => _('Debug')
+			'emergency' => \Modules\FortigateLogs\Translator::text('Emergency'), 'fatal' => \Modules\FortigateLogs\Translator::text('Emergency'),
+			'alert' => \Modules\FortigateLogs\Translator::text('Alert'),
+			'critical' => \Modules\FortigateLogs\Translator::text('Critical'),
+			'error' => \Modules\FortigateLogs\Translator::text('Error'),
+			'warn' => \Modules\FortigateLogs\Translator::text('Warning'), 'warning' => \Modules\FortigateLogs\Translator::text('Warning'),
+			'notice' => \Modules\FortigateLogs\Translator::text('Notification'), 'notification' => \Modules\FortigateLogs\Translator::text('Notification'),
+			'info' => \Modules\FortigateLogs\Translator::text('Information'), 'informational' => \Modules\FortigateLogs\Translator::text('Information'), 'information' => \Modules\FortigateLogs\Translator::text('Information'),
+			'debug' => \Modules\FortigateLogs\Translator::text('Debug'), 'trace' => \Modules\FortigateLogs\Translator::text('Debug')
 		];
 
 		return $labels[strtolower(trim($severity_text))] ?? $severity_text;

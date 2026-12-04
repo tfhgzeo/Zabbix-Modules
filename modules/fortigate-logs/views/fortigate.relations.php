@@ -6,7 +6,7 @@
 $this->addJsFile('class.calendar.js');
 $this->addJsFile('gtlc.js');
 
-$page = (new CHtmlPage())->setTitle(_('FortiGate traffic relationship map'));
+$page = (new CHtmlPage())->setTitle(\Modules\FortigateLogs\Translator::text('FortiGate traffic relationship map'));
 $back_url = (new CUrl('zabbix.php'))
 	->setArgument('action', 'fortigate.traffic')
 	->setArgument('from', $data['timeline']['from'])
@@ -21,12 +21,12 @@ $back_url = (new CUrl('zabbix.php'))
 	->setArgument('log_action', $data['action'])
 	->setArgument('severity', $data['severity'])
 	->setArgument('search', $data['search']);
-$page->addItem((new CLink(_('Back to Traffic Logs'), $back_url))->addClass('button'));
+$page->addItem((new CLink(\Modules\FortigateLogs\Translator::text('Back to Traffic Logs'), $back_url))->addClass('button'));
 
 $relation_filters = (new CFormGrid())
 	->addClass(CFormGrid::ZBX_STYLE_FORM_GRID_LABEL_WIDTH_TRUE)
 	->addItem([
-		new CLabel(_('Host'), 'hostids__ms'),
+		new CLabel(\Modules\FortigateLogs\Translator::text('Host'), 'hostids__ms'),
 		new CFormField((new CMultiSelect([
 			'name' => 'hostids[]',
 			'object_name' => 'hosts',
@@ -43,26 +43,26 @@ $relation_filters = (new CFormGrid())
 		]))->setWidth(ZBX_TEXTAREA_FILTER_SMALL_WIDTH))
 	])
 	->addItem([
-		new CLabel(_('Service'), 'service'),
+		new CLabel(\Modules\FortigateLogs\Translator::text('Service'), 'service'),
 		new CFormField((new CTextBox('service', $data['service'], false, 64))
-			->setAttribute('placeholder', _('Type a service')))
+			->setAttribute('placeholder', \Modules\FortigateLogs\Translator::text('Type a service')))
 	])
 	->addItem([
-		new CLabel(_('Source'), 'source'),
+		new CLabel(\Modules\FortigateLogs\Translator::text('Source'), 'source'),
 		new CFormField((new CTextBox('source', $data['source'], false, 64))
-			->setAttribute('placeholder', _('Type a source IP or port')))
+			->setAttribute('placeholder', \Modules\FortigateLogs\Translator::text('Type a source IP or port')))
 	])
 	->addItem([
-		new CLabel(_('Destination'), 'destination'),
+		new CLabel(\Modules\FortigateLogs\Translator::text('Destination'), 'destination'),
 		new CFormField((new CTextBox('destination', $data['destination'], false, 64))
-			->setAttribute('placeholder', _('Type a destination IP, port or hostname')))
+			->setAttribute('placeholder', \Modules\FortigateLogs\Translator::text('Type a destination IP, port or hostname')))
 	]);
 $filter = (new CFilter())
 	->setResetUrl((new CUrl('zabbix.php'))->setArgument('action', 'fortigate.relations'))
 	->setProfile($data['timeline']['profileIdx'], $data['timeline']['profileIdx2'])
 	->setActiveTab($data['active_tab'])
 	->addTimeSelector($data['timeline']['from'], $data['timeline']['to'], ZBX_DATE_TIME)
-	->addFilterTab(_('Filter'), [$relation_filters])
+	->addFilterTab(\Modules\FortigateLogs\Translator::text('Filter'), [$relation_filters])
 	->addVar('action', 'fortigate.relations')
 	->addVar('groupids', $data['groupids'])
 	->addVar('log_action', $data['action'])
@@ -81,7 +81,7 @@ foreach ($data['logs'] as $log) {
 
 	$service_name = trim((string) ($fields['service'] ?? $fields['app'] ?? $fields['appcat'] ?? $fields['catdesc'] ?? ''));
 	if ($service_name === '') {
-		$service_name = _('Unknown service');
+		$service_name = \Modules\FortigateLogs\Translator::text('Unknown service');
 	}
 	$key = $source_ip."\0".$service_name;
 	if (!isset($pairs[$key])) {
@@ -131,7 +131,7 @@ foreach ($data['logs'] as $log) {
 	$destination_ip = trim((string) ($fields['dstip'] ?? ''));
 	$service_name = trim((string) ($fields['service'] ?? $fields['app'] ?? $fields['appcat'] ?? $fields['catdesc'] ?? ''));
 	if ($service_name === '') {
-		$service_name = _('Unknown service');
+		$service_name = \Modules\FortigateLogs\Translator::text('Unknown service');
 	}
 	$key = $source_ip."\0".$service_name;
 	if (!isset($pair_indexes[$key])) {
@@ -178,24 +178,52 @@ $graph_data = [
 	'nodes' => [],
 	'links' => [],
 	'labels' => [
-		'source' => _('Source'),
-		'destination' => _('Service'),
-		'service_legend' => _('Service colors'),
-		'logs' => _('logs'),
-		'blocked' => _('blocked'),
-		'blocked_legend' => _('Dashed links include blocked traffic'),
-		'log_table_title' => _('Logs for this flow'),
-		'log_count' => _('Logs: %1$s'),
-		'time' => _('Time'),
-		'action' => _('Action'),
-		'source_column' => _('Source'),
-		'destination_column' => _('Destination'),
-		'service_column' => _('Service'),
-		'message' => _('Message'),
-		'open_logs' => _('Open related logs'),
-		'load_error' => _('Could not load the D3 Sankey visualization.'),
-		'layout_error' => _('Could not arrange the traffic relationships.'),
-		'aria_label' => _('FortiGate traffic source and service relationship map')
+		'source' => \Modules\FortigateLogs\Translator::text('Source'),
+		'destination' => \Modules\FortigateLogs\Translator::text('Service'),
+		'service_legend' => \Modules\FortigateLogs\Translator::text('Service colors'),
+		'logs' => \Modules\FortigateLogs\Translator::text('logs'),
+		'blocked' => \Modules\FortigateLogs\Translator::text('blocked'),
+		'blocked_legend' => \Modules\FortigateLogs\Translator::text('Dashed links include blocked traffic'),
+		'log_table_title' => \Modules\FortigateLogs\Translator::text('Logs for this flow'),
+		'log_count' => \Modules\FortigateLogs\Translator::text('Logs: %1$s'),
+		'time' => \Modules\FortigateLogs\Translator::text('Time'),
+		'action' => \Modules\FortigateLogs\Translator::text('Action'),
+		'source_column' => \Modules\FortigateLogs\Translator::text('Source'),
+		'destination_column' => \Modules\FortigateLogs\Translator::text('Destination'),
+		'service_column' => \Modules\FortigateLogs\Translator::text('Service'),
+		'message' => \Modules\FortigateLogs\Translator::text('Message'),
+		'open_logs' => \Modules\FortigateLogs\Translator::text('Open related logs'),
+		'load_error' => \Modules\FortigateLogs\Translator::text('Could not load the D3 Sankey visualization.'),
+		'layout_error' => \Modules\FortigateLogs\Translator::text('Could not arrange the traffic relationships.'),
+		'aria_label' => \Modules\FortigateLogs\Translator::text('FortiGate traffic source and service relationship map'),
+		'absolute_datetime' => \Modules\FortigateLogs\Translator::text('Absolute Date/Time'),
+		'other_attributes' => \Modules\FortigateLogs\Translator::text('Other attributes'),
+		'complete_log' => \Modules\FortigateLogs\Translator::text('Complete log'),
+		'raw_log' => \Modules\FortigateLogs\Translator::text('Raw log'),
+		'detail_groups' => [
+			'general' => \Modules\FortigateLogs\Translator::text('General'),
+			'source' => \Modules\FortigateLogs\Translator::text('Source'),
+			'destination' => \Modules\FortigateLogs\Translator::text('Destination'),
+			'action_policy' => \Modules\FortigateLogs\Translator::text('Action and policy'),
+			'security' => \Modules\FortigateLogs\Translator::text('Security'),
+			'session_traffic' => \Modules\FortigateLogs\Translator::text('Session and traffic')
+		],
+		'detail_field_labels' => array_combine(
+			['date', 'time', 'eventtime', 'tz', 'devname', 'devid', 'vd', 'type', 'subtype', 'logid', 'user',
+				'srcip', 'srcport', 'srcintf', 'srccountry', 'dstip', 'dstport', 'hostname', 'url', 'dstintf',
+				'dstcountry', 'action', 'service', 'policyname', 'policyid', 'proto', 'httpmethod', 'reqtype',
+				'direction', 'level', 'profile', 'error', 'sessionid', 'duration', 'sentbyte', 'rcvdbyte',
+				'sentpkt', 'rcvdpkt', 'msg', 'logdesc'],
+			array_map(
+				static fn(string $label): string => \Modules\FortigateLogs\Translator::text($label),
+				['Date', 'Time', 'Event timestamp', 'Timezone', 'Device', 'Serial Number', 'VDOM', 'Type', 'Subtype',
+					'Log ID', 'User', 'Source IP', 'Source Port', 'Source Interface', 'Source Country', 'Destination IP',
+					'Destination Port', 'Hostname', 'URL', 'Destination Interface', 'Destination Country', 'Action', 'Service',
+					'Policy', 'Policy ID', 'Protocol', 'HTTP method', 'Request type', 'Direction', 'Severity', 'Profile',
+					'Error', 'Session ID', 'Duration', 'Bytes sent', 'Bytes received', 'Packets sent', 'Packets received',
+					'Message', 'Log description']
+			)
+		)
 	]
 ];
 foreach ($source_nodes as $ip) {
@@ -263,18 +291,18 @@ $page->addItem(new CTag('style', true, '
 '));
 
 $map_content = [
-	new CTag('h2', true, _('Traffic relationship map')),
-	new CTag('p', true, _('Connections show which services each source uses. Click a connection to view the matching logs and their destinations. Dashed connections include blocked traffic.'))
+	new CTag('h2', true, \Modules\FortigateLogs\Translator::text('Traffic relationship map')),
+	new CTag('p', true, \Modules\FortigateLogs\Translator::text('Connections show which services each source uses. Click a connection to view the matching logs and their destinations. Dashed connections include blocked traffic.'))
 		->addClass('fgt-relation-map-description')
 ];
 if (!$pairs) {
-	$map_content[] = new CWarning(_('No traffic logs with source and destination IP addresses were found for these filters.'));
+	$map_content[] = new CWarning(\Modules\FortigateLogs\Translator::text('No traffic logs with source and destination IP addresses were found for these filters.'));
 }
 else {
 	$map_content[] = (new CDiv())->setId('fgt-relation-chart')->addClass('fgt-relation-chart');
 	$map_content[] = (new CDiv([
 		(new CDiv([
-			(new CDiv())->addClass('fgt-relation-legend-swatch is-blocked'), new CTag('span', true, _('Dashed links include blocked traffic'))
+			(new CDiv())->addClass('fgt-relation-legend-swatch is-blocked'), new CTag('span', true, \Modules\FortigateLogs\Translator::text('Dashed links include blocked traffic'))
 		]))->addClass('fgt-relation-legend-item')
 	]))->addClass('fgt-relation-legend');
 }
@@ -288,11 +316,11 @@ $detail_overlay = (new CDiv())
 		->addClass('fgt-relation-detail-panel')
 		->addClass('overlay-dialogue')
 		->addItem((new CDiv([
-			new CTag('strong', true, _('Log details')),
+			new CTag('strong', true, \Modules\FortigateLogs\Translator::text('Log details')),
 			(new CButtonIcon(ZBX_ICON_CLOSE))
 				->setId('fgt-relation-detail-close')
-				->setAttribute('aria-label', _('Close'))
-				->setAttribute('title', _('Close'))
+				->setAttribute('aria-label', \Modules\FortigateLogs\Translator::text('Close'))
+				->setAttribute('title', \Modules\FortigateLogs\Translator::text('Close'))
 		]))->addClass('fgt-relation-detail-header')->addClass('overlay-dialogue-header'))
 		->addItem((new CDiv())->setId('fgt-relation-detail-groups')));
 $page->addItem($detail_overlay);
@@ -305,7 +333,7 @@ if (!empty($data['error'])) {
 	$page->addItem(new CWarning($data['error']));
 }
 if (!empty($data['host_lookup_error'])) {
-	$page->addItem(new CWarning(_('Could not look up FortiGate hosts. Check host read permissions for this Zabbix user.')));
+	$page->addItem(new CWarning(\Modules\FortigateLogs\Translator::text('Could not look up FortiGate hosts. Check host read permissions for this Zabbix user.')));
 }
 
 $time_control_data = [

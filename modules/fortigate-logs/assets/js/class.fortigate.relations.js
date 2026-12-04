@@ -88,24 +88,14 @@
 		const detailOverlay = document.getElementById("fgt-relation-detail-overlay");
 		const detailClose = document.getElementById("fgt-relation-detail-close");
 		const detailGroups = document.getElementById("fgt-relation-detail-groups");
-		const detailFieldLabels = {
-			date: "Date", time: "Time", eventtime: "Event timestamp", tz: "Timezone",
-			devname: "Device", devid: "Serial number", vd: "VDOM", type: "Type", subtype: "Subtype", logid: "Log ID",
-			user: "User", srcip: "Source IP", srcport: "Source port", srcintf: "Source interface", srccountry: "Source country",
-			dstip: "Destination IP", dstport: "Destination port", hostname: "Hostname", url: "URL",
-			dstintf: "Destination interface", dstcountry: "Destination country", action: "Action", service: "Service",
-			policyname: "Policy", policyid: "Policy ID", proto: "Protocol", httpmethod: "HTTP method",
-			reqtype: "Request type", direction: "Direction", level: "Severity", profile: "Profile", error: "Error",
-			sessionid: "Session ID", duration: "Duration", sentbyte: "Bytes sent", rcvdbyte: "Bytes received",
-			sentpkt: "Packets sent", rcvdpkt: "Packets received", msg: "Message", logdesc: "Log description"
-		};
+		const detailFieldLabels = sourceData.labels.detail_field_labels;
 		const detailFieldGroups = [
-			{title: "General", keys: ["date", "time", "devname", "devid", "vd", "logdesc", "type", "subtype", "logid"]},
-			{title: "Source", keys: ["user", "srcip", "srcport", "srcintf", "srccountry"]},
-			{title: "Destination", keys: ["dstip", "dstport", "hostname", "url", "dstintf", "dstcountry"]},
-			{title: "Action and policy", keys: ["action", "service", "policyname", "policyid", "proto", "httpmethod", "reqtype", "direction"]},
-			{title: "Security", keys: ["level", "profile", "error"]},
-			{title: "Session and traffic", keys: ["sessionid", "duration", "sentbyte", "rcvdbyte", "sentpkt", "rcvdpkt"]}
+			{title: sourceData.labels.detail_groups.general, keys: ["date", "time", "devname", "devid", "vd", "logdesc", "type", "subtype", "logid"]},
+			{title: sourceData.labels.detail_groups.source, keys: ["user", "srcip", "srcport", "srcintf", "srccountry"]},
+			{title: sourceData.labels.detail_groups.destination, keys: ["dstip", "dstport", "hostname", "url", "dstintf", "dstcountry"]},
+			{title: sourceData.labels.detail_groups.action_policy, keys: ["action", "service", "policyname", "policyid", "proto", "httpmethod", "reqtype", "direction"]},
+			{title: sourceData.labels.detail_groups.security, keys: ["level", "profile", "error"]},
+			{title: sourceData.labels.detail_groups.session_traffic, keys: ["sessionid", "duration", "sentbyte", "rcvdbyte", "sentpkt", "rcvdpkt"]}
 		];
 
 		function appendDetailSection(title, entries, collapsed) {
@@ -152,7 +142,7 @@
 			const fields = record.fields || {};
 			const used = new Set();
 			detailGroups.replaceChildren();
-			const general = {"Absolute date/time": record.time || ""};
+			const general = {[sourceData.labels.absolute_datetime]: record.time || ""};
 			detailFieldGroups.forEach(function(group) {
 				const entries = [];
 				group.keys.forEach(function(key) {
@@ -161,17 +151,17 @@
 						entries.push([detailFieldLabels[key] || key, fields[key]]);
 					}
 				});
-				if (group.title === "General" && general["Absolute date/time"] !== "") {
-					entries.unshift(["Absolute date/time", general["Absolute date/time"]]);
+				if (group.title === sourceData.labels.detail_groups.general && general[sourceData.labels.absolute_datetime] !== "") {
+					entries.unshift([sourceData.labels.absolute_datetime, general[sourceData.labels.absolute_datetime]]);
 				}
 				appendDetailSection(group.title, entries, false);
 			});
 			const otherEntries = Object.entries(fields)
 				.filter(function(entry) { return !used.has(entry[0]) && entry[1] !== ""; })
 				.map(function(entry) { return [detailFieldLabels[entry[0]] || entry[0], entry[1]]; });
-			appendDetailSection("Other attributes", otherEntries, false);
+			appendDetailSection(sourceData.labels.other_attributes, otherEntries, false);
 			if (record.body) {
-				appendDetailSection("Complete log", [["Raw log", record.body]], true);
+				appendDetailSection(sourceData.labels.complete_log, [[sourceData.labels.raw_log, record.body]], true);
 			}
 			detailOverlay.hidden = false;
 			if (detailClose) detailClose.focus();

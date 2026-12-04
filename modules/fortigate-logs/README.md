@@ -15,6 +15,7 @@ Módulo de frontend para consultar e analisar logs FortiGate armazenados no APM 
 - Waterfall para explorar os eventos de uma sessão de tráfego e abrir os detalhes de cada registro.
 - Mapa Sankey de relacionamento entre endereços de origem e serviços, com inspeção dos logs de cada conexão.
 - Tabelas com colunas configuráveis, ordenáveis por arrastar e redimensionáveis.
+- Interface em português brasileiro quando o idioma do perfil Zabbix estiver em português; em inglês, os textos originais permanecem em inglês.
 
 ## Requisitos
 
@@ -24,6 +25,10 @@ Módulo de frontend para consultar e analisar logs FortiGate armazenados no APM 
 - Usuário com permissão para consultar os logs APM e visualizar os hosts/grupos que deseja correlacionar.
 
 O módulo considera registros cujo corpo contenha `devid`, `serial` ou `serial_number`. A serial é extraída do corpo do log FortiGate.
+
+## Idioma da interface
+
+Os textos próprios do módulo acompanham o idioma definido no perfil de cada usuário do Zabbix. Com o idioma em português, os menus, filtros, tabelas, detalhes, trace e mapa são exibidos em português brasileiro. Com o idioma em inglês, permanecem em inglês. A configuração é individual por usuário; altere-a no perfil do Zabbix e recarregue a página.
 
 ## Instalação
 

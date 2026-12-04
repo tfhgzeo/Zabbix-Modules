@@ -3,9 +3,9 @@
 /** @var CView $this */
 /** @var array $data */
 
-$page = (new CHtmlPage())->setTitle(_('FortiGate session trace'));
+$page = (new CHtmlPage())->setTitle(\Modules\FortigateLogs\Translator::text('FortiGate session trace'));
 $back_url = (new CUrl('zabbix.php'))->setArgument('action', 'fortigate.traffic')->getUrl();
-$page->addItem((new CButton('fgt-back-traffic', _('Back to Traffic Logs')))
+$page->addItem((new CButton('fgt-back-traffic', \Modules\FortigateLogs\Translator::text('Back to Traffic Logs')))
 	->addClass('button')
 	->setAttribute('onclick', 'window.location.href = '.json_encode($back_url)));
 
@@ -35,11 +35,11 @@ $range_end += $padding;
 $range = $range_end - $range_start;
 
 $summary_fields = [
-	_('FortiGate serial') => $data['serial'],
-	_('VDOM') => $data['vdom'] !== '' ? $data['vdom'] : '—',
-	_('Session ID') => $data['sessionid'],
-	_('Selected log time') => $data['anchor'] > 0 ? zbx_date2str('Y-m-d H:i:s', $data['anchor']) : '—',
-	_('Events') => (string) count($trace)
+	\Modules\FortigateLogs\Translator::text('FortiGate serial') => $data['serial'],
+	\Modules\FortigateLogs\Translator::text('VDOM') => $data['vdom'] !== '' ? $data['vdom'] : '—',
+	\Modules\FortigateLogs\Translator::text('Session ID') => $data['sessionid'],
+	\Modules\FortigateLogs\Translator::text('Selected log time') => $data['anchor'] > 0 ? zbx_date2str('Y-m-d H:i:s', $data['anchor']) : '—',
+	\Modules\FortigateLogs\Translator::text('Events') => (string) count($trace)
 ];
 $summary = (new CDiv())->addClass('fgt-trace-summary');
 foreach ($summary_fields as $label => $value) {
@@ -151,12 +151,12 @@ CSS
 
 $trace_details = [];
 $field_groups = [
-	_('General') => ['date', 'time', 'devname', 'devid', 'vd', 'type', 'subtype', 'logid', 'eventtime', 'tz'],
-	_('Security') => ['level'],
-	_('Source') => ['user', 'srcip', 'srcport', 'srcintf', 'srcintfrole', 'srccountry'],
-	_('Destination') => ['dstip', 'dstport', 'dstintf', 'dstintfrole', 'dstcountry'],
-	_('Action and policy') => ['action', 'policyid', 'policyname', 'policytype', 'service', 'proto', 'trandisp', 'transip', 'transport'],
-	_('Session and traffic') => ['sessionid', 'duration', 'sentbyte', 'rcvdbyte', 'sentpkt', 'rcvdpkt']
+	\Modules\FortigateLogs\Translator::text('General') => ['date', 'time', 'devname', 'devid', 'vd', 'type', 'subtype', 'logid', 'eventtime', 'tz'],
+	\Modules\FortigateLogs\Translator::text('Security') => ['level'],
+	\Modules\FortigateLogs\Translator::text('Source') => ['user', 'srcip', 'srcport', 'srcintf', 'srcintfrole', 'srccountry'],
+	\Modules\FortigateLogs\Translator::text('Destination') => ['dstip', 'dstport', 'dstintf', 'dstintfrole', 'dstcountry'],
+	\Modules\FortigateLogs\Translator::text('Action and policy') => ['action', 'policyid', 'policyname', 'policytype', 'service', 'proto', 'trandisp', 'transip', 'transport'],
+	\Modules\FortigateLogs\Translator::text('Session and traffic') => ['sessionid', 'duration', 'sentbyte', 'rcvdbyte', 'sentpkt', 'rcvdpkt']
 ];
 
 foreach ($intervals as $index => $interval) {
@@ -176,7 +176,7 @@ foreach ($intervals as $index => $interval) {
 		}
 	}
 	if ($remaining) {
-		$groups[_('Other attributes')] = $remaining;
+		$groups[\Modules\FortigateLogs\Translator::text('Other attributes')] = $remaining;
 	}
 	$trace_details[$index] = ['groups' => $groups];
 }
@@ -189,8 +189,8 @@ $details_panel = (new CDiv())
 		->addClass('fgt-log-panel')
 		->addClass('overlay-dialogue')
 		->addItem((new CDiv([
-			new CTag('strong', true, _('Log details')),
-			(new CButtonIcon(ZBX_ICON_CLOSE))->setId('fgt-trace-close')->setAttribute('aria-label', _('Close'))
+			new CTag('strong', true, \Modules\FortigateLogs\Translator::text('Log details')),
+			(new CButtonIcon(ZBX_ICON_CLOSE))->setId('fgt-trace-close')->setAttribute('aria-label', \Modules\FortigateLogs\Translator::text('Close'))
 		]))->addClass('fgt-log-panel-header')->addClass('overlay-dialogue-header'))
 		->addItem((new CDiv())->setId('fgt-trace-groups')->addClass('fgt-log-groups')));
 $page->addItem($details_panel);
@@ -199,7 +199,7 @@ $chart = (new CDiv())->addClass('trace-view-container');
 $scroll = (new CDiv())->addClass('trace-scroll');
 $body = (new CDiv())->addClass('trace-body');
 $tree = (new CDiv())->addClass('trace-tree');
-$tree->addItem((new CDiv(_('Event / endpoints')))->addClass('trace-tree-header'));
+$tree->addItem((new CDiv(\Modules\FortigateLogs\Translator::text('Event / endpoints')))->addClass('trace-tree-header'));
 $tree_rows = (new CDiv())->addClass('fgt-trace-tree-rows');
 $time_panel = (new CDiv())->addClass('trace-time');
 $track_header = (new CDiv())->addClass('trace-time-header');
@@ -246,15 +246,15 @@ foreach ($intervals as $index => $interval) {
 		: (str_contains($action, 'error') || str_contains($action, 'fail') ? 'is-error'
 		: (in_array($action, ['accept', 'close', 'server-rst', 'client-rst'], true) ? 'is-success' : ''));
 	$service = trim(($fields['service'] ?? '').(isset($fields['proto']) ? ' · proto '.$fields['proto'] : ''));
-	$event_title = trim(($fields['subtype'] ?? $fields['type'] ?? _('Traffic')).' · '.$action, ' ·');
-	$forward_text = _('Forward').': '.($endpoints !== '' ? $endpoints : '—');
+	$event_title = trim(($fields['subtype'] ?? $fields['type'] ?? \Modules\FortigateLogs\Translator::text('Traffic')).' · '.$action, ' ·');
+	$forward_text = \Modules\FortigateLogs\Translator::text('Forward').': '.($endpoints !== '' ? $endpoints : '—');
 	$return_lines = [];
 	if ($received_bytes > 0) {
-		$return_text = _('Return').': '.($destination !== '' ? $destination.' → '.$source : '—');
+		$return_text = \Modules\FortigateLogs\Translator::text('Return').': '.($destination !== '' ? $destination.' → '.$source : '—');
 		$return_lines[] = (new CDiv($return_text))->setAttribute('title', $return_text);
 	}
 	elseif ($response_missing) {
-		$return_text = _('Return').': no response';
+		$return_text = \Modules\FortigateLogs\Translator::text('Return').': no response';
 		$return_lines[] = (new CDiv($return_text))->setAttribute('title', $return_text);
 	}
 	$tooltip = zbx_date2str('Y-m-d H:i:s', $interval['start']).' – '.zbx_date2str('Y-m-d H:i:s', $interval['end'])
@@ -270,30 +270,30 @@ foreach ($intervals as $index => $interval) {
 		->setAttribute('data-trace-index', (string) $index)
 		->setAttribute('role', 'button')
 		->setAttribute('tabindex', '0')
-		->setAttribute('aria-label', _('Open log details')));
+		->setAttribute('aria-label', \Modules\FortigateLogs\Translator::text('Open log details')));
 
 	$waterfall_row = (new CDiv())
 		->addClass('trace-waterfall-row fgt-trace-row')
 		->setAttribute('data-trace-index', (string) $index)
 		->setAttribute('role', 'button')
 		->setAttribute('tabindex', '0')
-		->setAttribute('aria-label', _('Open log details'));
+		->setAttribute('aria-label', \Modules\FortigateLogs\Translator::text('Open log details'));
 	if ($interval['duration'] > 0) {
 		$bar_style = '--trace-span-start: '.$start_percent.'%; --trace-span-width: '.$width_percent.'%;';
 		$waterfall_row->addItem((new CDiv())
 			->addClass('trace-span-bar is-forward'.($bar_class !== '' ? ' '.$bar_class : ''))
 			->setAttribute('style', $bar_style)
-			->setAttribute('title', _('Forward').': '.$source.' → '.$destination.' · '.number_format($sent_bytes, 0, '.', ',').' bytes; '.$tooltip)
-			->setAttribute('aria-label', _('Forward traffic')));
+			->setAttribute('title', \Modules\FortigateLogs\Translator::text('Forward').': '.$source.' → '.$destination.' · '.number_format($sent_bytes, 0, '.', ',').' bytes; '.$tooltip)
+			->setAttribute('aria-label', \Modules\FortigateLogs\Translator::text('Forward traffic')));
 		if ($received_bytes > 0 || $response_missing) {
 			$waterfall_row->addItem((new CDiv())
 				->addClass('trace-span-bar is-reverse'.($response_missing ? ' is-failure' : '')
 					.($bar_class !== '' ? ' '.$bar_class : ''))
 				->setAttribute('style', $bar_style)
-				->setAttribute('title', _('Return').': '.$destination.' → '.$source
+				->setAttribute('title', \Modules\FortigateLogs\Translator::text('Return').': '.$destination.' → '.$source
 					.($response_missing ? ' · no response detected' : ' · '.number_format($received_bytes, 0, '.', ',').' bytes')
 					.'; '.$tooltip)
-				->setAttribute('aria-label', $response_missing ? _('Expected response missing') : _('Return traffic')));
+				->setAttribute('aria-label', $response_missing ? \Modules\FortigateLogs\Translator::text('Expected response missing') : \Modules\FortigateLogs\Translator::text('Return traffic')));
 		}
 		$overview->addItem((new CDiv())
 			->addClass('trace-overview-bar'.($bar_class !== '' ? ' '.$bar_class : ''))
@@ -302,7 +302,7 @@ foreach ($intervals as $index => $interval) {
 			->setAttribute('data-trace-index', (string) $index)
 			->setAttribute('role', 'button')
 			->setAttribute('tabindex', '0')
-			->setAttribute('aria-label', _('Show log in waterfall')));
+			->setAttribute('aria-label', \Modules\FortigateLogs\Translator::text('Show log in waterfall')));
 	}
 	else {
 		$overview->addItem((new CDiv())
@@ -312,7 +312,7 @@ foreach ($intervals as $index => $interval) {
 			->setAttribute('data-trace-index', (string) $index)
 			->setAttribute('role', 'button')
 			->setAttribute('tabindex', '0')
-			->setAttribute('aria-label', _('Show log in waterfall')));
+			->setAttribute('aria-label', \Modules\FortigateLogs\Translator::text('Show log in waterfall')));
 		$waterfall_row->addItem((new CDiv())
 			->addClass('trace-event-marker is-forward'.($bar_class !== '' ? ' '.$bar_class : ''))
 			->setAttribute('style', '--trace-event-position: '.$start_percent.'%;')
@@ -322,8 +322,8 @@ foreach ($intervals as $index => $interval) {
 			$waterfall_row->addItem((new CDiv())
 				->addClass('trace-event-marker is-reverse is-failure')
 				->setAttribute('style', '--trace-event-position: '.$start_percent.'%;')
-				->setAttribute('title', _('No response detected for a request/response service'))
-				->setAttribute('aria-label', _('Expected response missing')));
+				->setAttribute('title', \Modules\FortigateLogs\Translator::text('No response detected for a request/response service'))
+				->setAttribute('aria-label', \Modules\FortigateLogs\Translator::text('Expected response missing')));
 		}
 	}
 	$waterfall_rows->addItem($waterfall_row);
@@ -336,19 +336,19 @@ $scroll->addItem($body);
 $chart->addItem($scroll);
 
 if (!$trace) {
-	$page->addItem((new CWarning(_('No traffic logs found for this FortiGate session.')))->addClass('fgt-trace-empty'));
+	$page->addItem((new CWarning(\Modules\FortigateLogs\Translator::text('No traffic logs found for this FortiGate session.')))->addClass('fgt-trace-empty'));
 }
 else {
 	$legend_items = [];
 	foreach ([
-		'forward' => _('Forward traffic'),
-		'return' => _('Return traffic'),
-		'point' => _('Point event'),
-		'no-response' => _('No response'),
-		'denied' => _('Denied / blocked'),
-		'error' => _('Error / failed'),
-		'accepted' => _('Accepted / closed'),
-		'other' => _('Other action')
+		'forward' => \Modules\FortigateLogs\Translator::text('Forward traffic'),
+		'return' => \Modules\FortigateLogs\Translator::text('Return traffic'),
+		'point' => \Modules\FortigateLogs\Translator::text('Point event'),
+		'no-response' => \Modules\FortigateLogs\Translator::text('No response'),
+		'denied' => \Modules\FortigateLogs\Translator::text('Denied / blocked'),
+		'error' => \Modules\FortigateLogs\Translator::text('Error / failed'),
+		'accepted' => \Modules\FortigateLogs\Translator::text('Accepted / closed'),
+		'other' => \Modules\FortigateLogs\Translator::text('Other action')
 	] as $symbol => $label) {
 		$legend_items[] = (new CDiv([
 			(new CTag('span', true))->addClass('fgt-trace-legend-icon fgt-trace-legend-icon-'.$symbol),
@@ -356,7 +356,7 @@ else {
 		]))->addClass('fgt-trace-legend-item');
 	}
 	$page->addItem((new CDiv($legend_items))->addClass('fgt-trace-legend'));
-	$trace_id = _('Trace ID: ').$data['serial'].' / '.($data['vdom'] !== '' ? $data['vdom'].' / ' : '').$data['sessionid'];
+	$trace_id = \Modules\FortigateLogs\Translator::text('Trace ID: ').$data['serial'].' / '.($data['vdom'] !== '' ? $data['vdom'].' / ' : '').$data['sessionid'];
 	$trace_panel = (new CDiv([
 		(new CDiv([
 			(new CDiv((new CDiv($trace_id))->addClass('trace-id')))->addClass('trace-view-header-info')
@@ -368,7 +368,7 @@ else {
 }
 
 $page->addItem(new CTag('p', true,
-	_('Each bar represents the duration reported by a FortiGate traffic log; point events appear as markers. This is a session timeline built from logs, not packet capture or distributed tracing spans.')
+	\Modules\FortigateLogs\Translator::text('Each bar represents the duration reported by a FortiGate traffic log; point events appear as markers. This is a session timeline built from logs, not packet capture or distributed tracing spans.')
 ));
 
 $trace_details_js = '(function() {

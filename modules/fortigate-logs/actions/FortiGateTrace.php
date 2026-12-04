@@ -72,7 +72,7 @@ class FortiGateTrace extends CController {
 		}
 		catch (\Throwable $e) {
 			$logs = [];
-			$error = _('Could not retrieve APM logs for this session. Check the user permissions and telemetry data source.');
+			$error = \Modules\FortigateLogs\Translator::text('Could not retrieve APM logs for this session. Check the user permissions and telemetry data source.');
 		}
 		finally {
 			restore_error_handler();
